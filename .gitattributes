@@ -1,0 +1,4 @@
+/dotnet/generated/** linguist-generated -whitespace
+/python/generated/** linguist-generated -whitespace
+/typescript/generated/** linguist-generated -whitespace
+/spec/openapi.v1.json linguist-generated -whitespace

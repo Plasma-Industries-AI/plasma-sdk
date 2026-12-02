@@ -1,0 +1,105 @@
+name: Sync SDK spec
+
+on:
+  schedule:
+    - cron: '37 8 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sdk-spec-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+
+jobs:
+  sync-spec:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SYNC_BRANCH: automation/sync-v1-spec
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: main
+      - run: bash generators/install-kiota.sh
+      - name: Refresh the spec and clients
+        env:
+          PLASMA_API_SPEC_URL: ${{ vars.PLASMA_API_SPEC_URL }}
+        run: bash generators/refresh-spec.sh
+      - name: Check for drift or an existing sync PR
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          output_paths=$(jq -er .output generators/*.json)
+          mapfile -t generated_paths <<<"$output_paths"
+          sync_paths=(spec/openapi.v1.json "${generated_paths[@]}")
+          drift=$(git status --porcelain --untracked-files=all -- "${sync_paths[@]}")
+          if [[ -z "$drift" ]]; then
+            existing=$(gh pr list --state open --base main --head "$SYNC_BRANCH" --json number --jq 'length')
+            if [[ "$existing" == 0 ]]; then
+              echo 'The spec and generated SDKs are current.'
+              exit 0
+            fi
+          fi
+          {
+            echo 'reconcile=true'
+            echo 'paths<<END_PATHS'
+            printf '%s\n' "${sync_paths[@]}"
+            echo 'END_PATHS'
+          } >> "$GITHUB_OUTPUT"
+      - name: Read vendor configuration
+        if: steps.diff.outputs.reconcile == 'true'
+        id: vendor
+        env:
+          ROLE_ARN: ${{ vars.SDK_SYNC_ROLE_ARN }}
+          FUNCTION_ARN: ${{ vars.SDK_SYNC_TOKEN_FUNCTION_ARN }}
+        run: |
+          set -euo pipefail
+          : "${ROLE_ARN:?Missing SDK_SYNC_ROLE_ARN}"
+          : "${FUNCTION_ARN:?Missing SDK_SYNC_TOKEN_FUNCTION_ARN}"
+          region=$(cut -d: -f4 <<<"$FUNCTION_ARN")
+          printf 'region=%s\n' "${region:?Missing region in SDK_SYNC_TOKEN_FUNCTION_ARN}" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        if: steps.diff.outputs.reconcile == 'true'
+        with:
+          role-to-assume: ${{ vars.SDK_SYNC_ROLE_ARN }}
+          aws-region: ${{ steps.vendor.outputs.region }}
+          role-duration-seconds: 900
+      - name: Mint an SDK sync token
+        if: steps.diff.outputs.reconcile == 'true'
+        id: token
+        env:
+          FUNCTION_ARN: ${{ vars.SDK_SYNC_TOKEN_FUNCTION_ARN }}
+        run: |
+          set -euo pipefail
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          invocation=$(aws lambda invoke --function-name "$FUNCTION_ARN" --cli-binary-format raw-in-base64-out --payload '{}' "$response")
+          if ! jq -e '.StatusCode == 200 and (has("FunctionError") | not)' <<<"$invocation" >/dev/null; then
+            printf '::error::SDK sync token vendor invocation failed: %s\n' "$(jq -c '{StatusCode, FunctionError}' <<<"$invocation")"
+            exit 1
+          fi
+          if ! token=$(jq -er '.token | strings | select(length > 0 and (test("[\\r\\n]") | not))' "$response"); then
+            echo '::error::SDK sync token vendor returned no valid token'
+            exit 1
+          fi
+          printf '::add-mask::%s\n' "$token"
+          printf 'value=%s\n' "$token" >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676
+        if: steps.diff.outputs.reconcile == 'true'
+        with:
+          token: ${{ steps.token.outputs.value }}
+          base: main
+          branch: ${{ env.SYNC_BRANCH }}
+          delete-branch: true
+          add-paths: ${{ steps.diff.outputs.paths }}
+          commit-message: Sync the v1 OpenAPI spec and SDKs
+          title: Sync the v1 OpenAPI spec and SDKs
+          body: The live v1 OpenAPI document changed. Review the spec and generated client changes together.

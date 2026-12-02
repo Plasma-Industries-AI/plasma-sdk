@@ -1,0 +1,104 @@
+name: review-gate
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: review-gate-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      REQUIRED_AUTHORS: ${{ vars.REVIEW_REQUIRED_AUTHORS || '[]' }}
+    steps:
+      - name: Post review-gate status
+        run: |
+          set -euo pipefail
+
+          if ! jq -e 'type == "array" and all(.[]; type == "string")' <<<"$REQUIRED_AUTHORS" >/dev/null 2>&1; then
+            echo "::error::REVIEW_REQUIRED_AUTHORS is not a JSON array of usernames: $REQUIRED_AUTHORS"
+            exit 1
+          fi
+
+          post_status() {
+            local number=$1 mode=$2 snapshot pr_json head_sha author reviews approvers login role state description current
+            snapshot=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            pr_json=$(gh api "repos/$REPO/pulls/$number") || return 1
+            head_sha=$(jq -er .head.sha <<<"$pr_json") || return 1
+            author=$(jq -er '.user.login | ascii_downcase' <<<"$pr_json") || return 1
+
+            if ! jq -e --arg a "$author" 'index($a) != null' <<<"$REQUIRED_AUTHORS" >/dev/null; then
+              state=success
+              description="Author does not require review"
+            else
+              state=pending
+              description="Needs approval from another engineer on the latest commit"
+              reviews=$(gh api --paginate "repos/$REPO/pulls/$number/reviews" | jq -s 'add // []') || return 1
+              approvers=$(jq -r --arg sha "$head_sha" --argjson listed "$REQUIRED_AUTHORS" '
+                  map(select(.user != null and .state != "COMMENTED"))
+                  | group_by(.user.login) | map(last)
+                  | map(select(.state == "APPROVED" and .commit_id == $sha))
+                  | map(select((.user.login | ascii_downcase) as $login | $listed | index($login) | not))
+                  | .[].user.login' <<<"$reviews") || return 1
+              for login in $approvers; do
+                if ! role=$(gh api "repos/$REPO/collaborators/$login/permission" --jq .role_name 2>&1); then
+                  if [[ "$role" == *"HTTP 404"* ]]; then
+                    echo "::warning::$login is not a collaborator on $REPO; their approval does not count"
+                    continue
+                  fi
+                  echo "::error::could not read $login's permission on $REPO: $role"
+                  return 1
+                fi
+                case "$role" in
+                  admin|maintain|write)
+                    state=success
+                    description="Approved at the current head"
+                    break
+                    ;;
+                esac
+              done
+            fi
+
+            current=$(gh api "repos/$REPO/commits/$head_sha/statuses" \
+              --jq '[.[] | select(.context == "review-gate")] | first | if . then .state + "|" + .description + "|" + .updated_at else "" end') || return 1
+            if [ "${current%|*}" = "$state|$description" ]; then
+              echo "review-gate: #$number unchanged ($state) at $head_sha"
+              return 0
+            fi
+            if [ "$mode" = sweep ] && [ -n "$current" ] && [[ ! "${current##*|}" < "$snapshot" ]]; then
+              echo "review-gate: #$number status written after this sweep's snapshot; leaving it at $head_sha"
+              return 0
+            fi
+
+            gh api -X POST "repos/$REPO/statuses/$head_sha" \
+              -f state="$state" -f context=review-gate -f description="$description" >/dev/null || return 1
+            echo "review-gate: #$number $state ($description) for $author at $head_sha"
+          }
+
+          if [ -n "$PR" ]; then
+            post_status "$PR" event
+            exit
+          fi
+
+          numbers=$(gh pr list --repo "$REPO" --state open --limit 500 --json number --jq '.[].number')
+          failed=0
+          for number in $numbers; do
+            post_status "$number" sweep || { echo "::error::review-gate sweep failed for #$number"; failed=1; }
+          done
+          exit "$failed"
