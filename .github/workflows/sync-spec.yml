@@ -37,15 +37,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git add -- spec/openapi.v1.json dotnet/generated python/generated typescript/generated
-          if git diff --cached --quiet; then
+          output_paths=$(jq -er .output generators/*.json)
+          mapfile -t generated_paths <<<"$output_paths"
+          sync_paths=(spec/openapi.v1.json "${generated_paths[@]}")
+          drift=$(git status --porcelain --untracked-files=all -- "${sync_paths[@]}")
+          if [[ -z "$drift" ]]; then
             existing=$(gh pr list --state open --base main --head "$SYNC_BRANCH" --json number --jq 'length')
             if [[ "$existing" == 0 ]]; then
               echo 'The spec and generated SDKs are current.'
               exit 0
             fi
           fi
-          echo 'reconcile=true' >> "$GITHUB_OUTPUT"
+          {
+            echo 'reconcile=true'
+            echo 'paths<<END_PATHS'
+            printf '%s\n' "${sync_paths[@]}"
+            echo 'END_PATHS'
+          } >> "$GITHUB_OUTPUT"
       - name: Read vendor configuration
         if: steps.diff.outputs.reconcile == 'true'
         id: vendor
@@ -75,10 +83,13 @@ jobs:
           trap 'rm -f "$response"' EXIT
           invocation=$(aws lambda invoke --function-name "$FUNCTION_ARN" --cli-binary-format raw-in-base64-out --payload '{}' "$response")
           if ! jq -e '.StatusCode == 200 and (has("FunctionError") | not)' <<<"$invocation" >/dev/null; then
-            echo '::error::SDK sync token vendor invocation failed'
+            printf '::error::SDK sync token vendor invocation failed: %s\n' "$(jq -c '{StatusCode, FunctionError}' <<<"$invocation")"
             exit 1
           fi
-          token=$(jq -er '.token | strings | select(length > 0 and (test("[\\r\\n]") | not))' "$response")
+          if ! token=$(jq -er '.token | strings | select(length > 0 and (test("[\\r\\n]") | not))' "$response"); then
+            echo '::error::SDK sync token vendor returned no valid token'
+            exit 1
+          fi
           printf '::add-mask::%s\n' "$token"
           printf 'value=%s\n' "$token" >> "$GITHUB_OUTPUT"
       - uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676
@@ -88,11 +99,7 @@ jobs:
           base: main
           branch: ${{ env.SYNC_BRANCH }}
           delete-branch: true
-          add-paths: |
-            spec/openapi.v1.json
-            dotnet/generated
-            python/generated
-            typescript/generated
+          add-paths: ${{ steps.diff.outputs.paths }}
           commit-message: Sync the v1 OpenAPI spec and SDKs
           title: Sync the v1 OpenAPI spec and SDKs
           body: The live v1 OpenAPI document changed. Review the spec and generated client changes together.
