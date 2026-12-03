@@ -13,10 +13,6 @@ permissions:
   pull-requests: read
   statuses: write
 
-concurrency:
-  group: review-gate-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
-
 jobs:
   evaluate:
     runs-on: ubuntu-latest
@@ -36,9 +32,8 @@ jobs:
             exit 1
           fi
 
-          post_status() {
-            local number=$1 mode=$2 snapshot pr_json head_sha author reviews approvers login role state description current
-            snapshot=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          evaluate_review_state() {
+            local number=$1 pr_json reviews approvers login role
             pr_json=$(gh api "repos/$REPO/pulls/$number") || return 1
             head_sha=$(jq -er .head.sha <<<"$pr_json") || return 1
             author=$(jq -er '.user.login | ascii_downcase' <<<"$pr_json") || return 1
@@ -74,21 +69,35 @@ jobs:
                 esac
               done
             fi
+          }
 
-            current=$(gh api "repos/$REPO/commits/$head_sha/statuses" \
-              --jq '[.[] | select(.context == "review-gate")] | first | if . then .state + "|" + .description + "|" + .updated_at else "" end') || return 1
-            if [ "${current%|*}" = "$state|$description" ]; then
-              echo "review-gate: #$number unchanged ($state) at $head_sha"
-              return 0
-            fi
-            if [ "$mode" = sweep ] && [ -n "$current" ] && [[ ! "${current##*|}" < "$snapshot" ]]; then
-              echo "review-gate: #$number status written after this sweep's snapshot; leaving it at $head_sha"
-              return 0
-            fi
+          post_status() {
+            local number=$1 mode=$2 pass snapshot head_sha author state description current
+            for pass in 1 2 3 4; do
+              snapshot=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+              evaluate_review_state "$number" || return 1
+              current=$(gh api "repos/$REPO/commits/$head_sha/statuses" \
+                --jq '[.[] | select(.context == "review-gate")] | first | if . then .state + "|" + .description + "|" + .updated_at else "" end') || return 1
+              if [ "${current%|*}" = "$state|$description" ]; then
+                echo "review-gate: #$number unchanged ($state) at $head_sha"
+                return 0
+              fi
+              if [ "$mode" = sweep ] && [ -n "$current" ] && [[ ! "${current##*|}" < "$snapshot" ]]; then
+                echo "review-gate: #$number status written after this sweep's snapshot; leaving it at $head_sha"
+                return 0
+              fi
+              if [ "$pass" = 4 ]; then
+                echo "::warning::review-gate: #$number status still changing after 3 writes; a newer run or the sweep will settle it"
+                return 0
+              fi
 
-            gh api -X POST "repos/$REPO/statuses/$head_sha" \
-              -f state="$state" -f context=review-gate -f description="$description" >/dev/null || return 1
-            echo "review-gate: #$number $state ($description) for $author at $head_sha"
+              gh api -X POST "repos/$REPO/statuses/$head_sha" \
+                -f state="$state" -f context=review-gate -f description="$description" >/dev/null || return 1
+              echo "review-gate: #$number $state ($description) for $author at $head_sha"
+              if [ "$mode" = sweep ]; then
+                return 0
+              fi
+            done
           }
 
           if [ -n "$PR" ]; then
