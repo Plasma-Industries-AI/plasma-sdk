@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, expect, it, vi } from "vitest";
 import { clientCredentials, deviceGrant, iteratePages, PlasmaApiError, PlasmaClient, withEtag } from "../helpers/index.js";
+import { apiFetch } from "../helpers/http.js";
 
 vi.mock("node:timers/promises", async (importOriginal) => ({
   ...await importOriginal<typeof import("node:timers/promises")>(),
@@ -40,7 +41,7 @@ async function serve(handler: Handler): Promise<string> {
   return `http://127.0.0.1:${address.port}`;
 }
 
-function json(response: ServerResponse, status: number, body: object, headers = {}): void {
+function json(response: ServerResponse, status: number, body: Record<string, unknown>, headers: Record<string, string> = {}): void {
   response.writeHead(status, { "content-type": "application/json", ...headers });
   response.end(JSON.stringify(body));
 }
@@ -109,7 +110,7 @@ it("carries the exact ETag into an upsert and keeps the same key and body throug
   const read = await withEtag((config) => client.v1.parts.byId(partId).get(config));
   expect(read).toMatchObject({ etag, value: { id: partId } });
   if (!read.etag) throw new Error("Expected an ETag");
-  expect(await client.upsertPart("source/1", { name: "Part" }, read.etag)).toMatchObject({ id: partId });
+  expect(await client.upsertPart("source/1", { name: "Part" }, read.etag)).toMatchObject({ value: { id: partId } });
   expect(wait).toHaveBeenNthCalledWith(1, 1_000, undefined, { signal: undefined });
   expect(writes).toHaveLength(4);
   const key = writes[0]?.[1];
@@ -126,7 +127,7 @@ it("carries the exact ETag into an upsert and keeps the same key and body throug
   await client.upsertPart("source/1", { name: "Part" }, etag);
   expect(writes[4]?.[1]).toBe("supplied-key");
   expect(writes[5]?.[1]).not.toBe(key);
-  await expect(client.upsertPart("source/2", { name: "New part" })).resolves.toMatchObject({ id: partId });
+  await expect(client.upsertPart("source/2", { name: "New part" })).resolves.toMatchObject({ value: { id: partId } });
   expect(createHeaders).toEqual([undefined]);
 });
 
@@ -249,4 +250,161 @@ it("interprets an HTTP-date Retry-After relative to the current time", async () 
   await client.v1.parts.get();
   expect(wait).toHaveBeenCalledExactlyOnceWith(4_000, undefined, { signal: undefined });
   expect(requests).toBe(2);
+});
+
+async function deviceFixture(handleRefresh: (response: ServerResponse, attempt: number) => void) {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(fixtureTime);
+  const authorize = vi.fn();
+  const refreshTokens: string[] = [];
+  let deviceCodes = 0;
+  const baseUrl = await serve((request, response, body) => {
+    if (request.url === "/oauth/device_authorization") {
+      deviceCodes += 1;
+      return json(response, 200, {
+        device_code: `device-${deviceCodes}`, user_code: "ABCDEFGH", verification_uri: "https://example.test/verify",
+        interval: 1, expires_in: 30,
+      });
+    }
+    if (request.url === "/oauth/token") {
+      const form = new URLSearchParams(body);
+      const refreshToken = form.get("refresh_token");
+      if (refreshToken) {
+        refreshTokens.push(refreshToken);
+        return handleRefresh(response, refreshTokens.length);
+      }
+      return json(response, 200, {
+        access_token: `device-access-${deviceCodes}`, token_type: "Bearer", expires_in: 60, refresh_token: `refresh-${deviceCodes}`,
+      });
+    }
+    json(response, 200, { data: [], next_cursor: null, has_more: false });
+  });
+  const client = new PlasmaClient({ baseUrl, auth: deviceGrant({ clientId: "public-client", onDeviceCode: authorize }) });
+  return { client, clock, authorize, refreshTokens };
+}
+
+it("reuses a device refresh token when the issuer does not rotate it", async () => {
+  const { client, clock, authorize, refreshTokens } = await deviceFixture((response) => {
+    json(response, 200, { access_token: "renewed", token_type: "Bearer", expires_in: 60 });
+  });
+  await client.v1.parts.get();
+  clock.mockReturnValue(fixtureTime + 61_000);
+  await client.v1.parts.get();
+  clock.mockReturnValue(fixtureTime + 122_000);
+  await client.v1.parts.get();
+  expect(refreshTokens).toEqual(["refresh-1", "refresh-1"]);
+  expect(authorize).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the device refresh token after a temporary token endpoint failure", async () => {
+  const { client, clock, authorize, refreshTokens } = await deviceFixture((response, attempt) => {
+    if (attempt === 1) return json(response, 503, { error: "temporarily_unavailable" });
+    json(response, 200, { access_token: "renewed", token_type: "Bearer", expires_in: 60, refresh_token: "rotated" });
+  });
+  await client.v1.parts.get();
+  clock.mockReturnValue(fixtureTime + 61_000);
+  await expect(client.v1.parts.get()).rejects.toMatchObject({ status: 503 });
+  await client.v1.parts.get();
+  expect(refreshTokens).toEqual(["refresh-1", "refresh-1"]);
+  expect(authorize).toHaveBeenCalledTimes(1);
+});
+
+it("reauthorizes within the same acquisition when a refresh grant is invalid", async () => {
+  const { client, clock, authorize, refreshTokens } = await deviceFixture((response) => {
+    json(response, 400, { error: "invalid_grant" });
+  });
+  await client.v1.parts.get();
+  clock.mockReturnValue(fixtureTime + 61_000);
+  await expect(client.v1.parts.get()).resolves.toMatchObject({ hasMore: false });
+  expect(refreshTokens).toEqual(["refresh-1"]);
+  expect(authorize).toHaveBeenCalledTimes(2);
+});
+
+it("preserves new BOM reason values and drops malformed positions", async () => {
+  const position = { position: 3, component_part_id: partId, reason: "future_reason" };
+  const baseUrl = await serve((request, response) => {
+    if (request.url === "/oauth/token") return json(response, 200, { access_token: "access", token_type: "Bearer", expires_in: 60 });
+    json(response, 422, { code: "invalid_component", positions: [position, { ...position, position: 0 }, { position: 2 }] });
+  });
+  const client = new PlasmaClient({ baseUrl, auth: serviceAuth() });
+  await expect(client.v1.parts.get()).rejects.toMatchObject({ positions: [position] });
+});
+
+it("returns versioned upserts and preserves write options without sending If-Match on create", async () => {
+  const writes: [string | undefined, string | string[] | undefined][] = [];
+  const baseUrl = await serve((request, response) => {
+    if (request.url === "/oauth/token") return json(response, 200, { access_token: "access", token_type: "Bearer", expires_in: 60 });
+    writes.push([request.headers["if-match"], request.headers["idempotency-key"]]);
+    const version = writes.length;
+    json(response, version === 1 ? 201 : 200, { id: partId }, { ETag: `"v${version}"` });
+  });
+  const client = new PlasmaClient({ baseUrl, auth: serviceAuth() });
+  const created = await client.upsertPart("external-id", { name: "Created" }, undefined, {
+    headers: { "if-match": '"ignored"', "Idempotency-Key": "create-key" },
+  });
+  expect(created).toMatchObject({ value: { id: partId }, etag: '"v1"' });
+  const updated = await client.upsertPart("external-id", { name: "Updated" }, created?.etag, {
+    headers: { "if-match": '"different"', "Idempotency-Key": "update-key" },
+  });
+  expect(updated).toMatchObject({ value: { id: partId }, etag: '"v2"' });
+  const signal = AbortSignal.abort();
+  await expect(client.upsertPart("external-id", { name: "Cancelled" }, updated?.etag, { signal })).rejects.toMatchObject({ name: "AbortError" });
+  expect(writes).toEqual([[undefined, "create-key"], ['"v1"', "update-key"]]);
+});
+
+it("defaults to four attempts and honors Retry-After on service errors", async () => {
+  let requests = 0;
+  const baseUrl = await serve((request, response) => {
+    if (request.url === "/oauth/token") return json(response, 200, { access_token: "access", token_type: "Bearer", expires_in: 60 });
+    requests += 1;
+    if (requests <= 3) return json(response, 503, {}, { "Retry-After": "2" });
+    json(response, 200, { data: [], next_cursor: null, has_more: false });
+  });
+  const client = new PlasmaClient({ baseUrl, auth: serviceAuth() });
+  await expect(client.v1.parts.get()).resolves.toMatchObject({ hasMore: false });
+  expect(vi.mocked(wait).mock.calls.map(([delay]) => delay)).toEqual([2_000, 2_000, 2_000]);
+  expect(requests).toBe(4);
+});
+
+it("accepts loopback HTTP and rejects cleartext API and token issuer URLs outside loopback", async () => {
+  const fetcher = vi.fn<typeof fetch>();
+  const auth = serviceAuth();
+  expect(() => new PlasmaClient({ baseUrl: "http://api.example.test", auth, fetch: fetcher })).toThrow(TypeError);
+  expect(() => new PlasmaClient({
+    baseUrl: "http://127.0.0.1", tokenIssuer: "http://issuer.example.test", auth, fetch: fetcher,
+  })).toThrow(TypeError);
+  expect(() => new PlasmaClient({ baseUrl: "http://127.0.0.1", auth, fetch: fetcher })).not.toThrow();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("rejects a foreign loopback origin before requesting a token or sending HTTP", async () => {
+  let requests = 0;
+  const other = await serve((_request, response) => {
+    requests += 1;
+    json(response, 200, {});
+  });
+  const base = await serve((_request, response) => json(response, 200, {}));
+  const token = vi.fn(async () => "local-test-placeholder");
+  const transport = apiFetch(base, token, 1, fetch);
+  await expect(transport(new URL("/v1/parts", other).href, { method: "GET" })).rejects.toThrow(/origin/u);
+  expect(token).not.toHaveBeenCalled();
+  expect(requests).toBe(0);
+});
+
+it("reports terminal device authorization errors after exactly one poll", async () => {
+  let polls = 0;
+  const issuer = await serve((request, response) => {
+    if (request.url === "/oauth/device_authorization") {
+      return json(response, 200, {
+        device_code: "device", user_code: "ABCDEFGH", verification_uri: "https://example.test/verify",
+        interval: 1, expires_in: 30,
+      });
+    }
+    polls += 1;
+    if (polls === 1) return json(response, 400, { error: "access_denied" });
+    json(response, 200, { access_token: "unexpected", token_type: "Bearer", expires_in: 60 });
+  });
+  const auth = deviceGrant({ clientId: "public-client", onDeviceCode: vi.fn() });
+  const client = new PlasmaClient({ baseUrl: issuer, auth });
+  await expect(client.v1.parts.get()).rejects.toMatchObject({ status: 400, code: "access_denied" });
+  expect(polls).toBe(1);
 });
