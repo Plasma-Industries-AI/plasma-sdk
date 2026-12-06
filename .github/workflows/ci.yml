@@ -43,44 +43,50 @@ jobs:
           "$sdk_python" -m pip install -r python/helpers/requirements.txt pytest==9.2.0 build==1.5.0 twine==7.0.0 PyYAML==6.0.4
           "$sdk_python" -B -m pytest python/tests
           "$sdk_python" -B tests/check_release_workflow.py
-      - name: Build and dry-run PyPI package
-        run: |
-          sdk_python="$RUNNER_TEMP/sdk-python/bin/python"
-          pypi_artifacts="$RUNNER_TEMP/sdk-artifacts/pypi"
-          "$sdk_python" -m build --outdir "$pypi_artifacts" python
-          "$sdk_python" -m twine check "$pypi_artifacts"/*
-          python3 -m venv "$RUNNER_TEMP/sdk-wheel"
-          "$RUNNER_TEMP/sdk-wheel/bin/python" -m pip install "$pypi_artifacts"/*.whl
-          "$RUNNER_TEMP/sdk-wheel/bin/python" -c 'from plasma_sdk.helpers import PlasmaClient'
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
         with:
           dotnet-version: 10.0.x
-      - name: Test .NET SDK and dry-run NuGet package
-        run: |
-          dotnet test dotnet/tests/Plasma.Sdk.Tests.csproj --configuration Release
-          dotnet pack dotnet/helpers/Plasma.Sdk.csproj --configuration Release --output "$RUNNER_TEMP/sdk-artifacts/nuget"
-          mkdir "$RUNNER_TEMP/nuget-smoke-feed"
-          dotnet nuget push "$RUNNER_TEMP/sdk-artifacts/nuget/"*.nupkg --source "$RUNNER_TEMP/nuget-smoke-feed"
+      - name: Test .NET SDK
+        run: dotnet test dotnet/tests/Plasma.Sdk.Tests.csproj --configuration Release
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24.15.0
           package-manager-cache: false
-      - name: Test TypeScript SDK and dry-run npm package
+      - name: Test TypeScript SDK
         working-directory: typescript
         run: |
           npm ci
           npm run build
           npm run typecheck
           npm test
-          mkdir -p "$RUNNER_TEMP/sdk-artifacts/npm" "$RUNNER_TEMP/npm-sdk-smoke"
-          npm pack --pack-destination "$RUNNER_TEMP/sdk-artifacts/npm"
-          cd "$RUNNER_TEMP/npm-sdk-smoke"
-          npm install --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
-          node --input-type=module -e "import { PlasmaClient } from 'plasma-sdk-typescript'; if (typeof PlasmaClient !== 'function') process.exit(1)"
-          npm publish --dry-run --access public --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
+      - name: Pack all SDKs
+        run: |
+          sdk_artifacts="$RUNNER_TEMP/sdk-artifacts"
+          "$RUNNER_TEMP/sdk-python/bin/python" -m build --outdir "$sdk_artifacts/pypi" python
+          dotnet pack dotnet/helpers/Plasma.Sdk.csproj --no-restore --configuration Release --output "$sdk_artifacts/nuget"
+          mkdir -p "$sdk_artifacts/npm"
+          (cd typescript && npm pack --ignore-scripts --pack-destination "$sdk_artifacts/npm")
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: inputs.release-artifacts
         with:
           name: sdk-release
           path: ${{ runner.temp }}/sdk-artifacts/
           if-no-files-found: error
+      - name: Dry-run PyPI package
+        run: |
+          pypi_artifacts="$RUNNER_TEMP/sdk-artifacts/pypi"
+          "$RUNNER_TEMP/sdk-python/bin/python" -m twine check "$pypi_artifacts"/*
+          python3 -m venv "$RUNNER_TEMP/sdk-wheel"
+          "$RUNNER_TEMP/sdk-wheel/bin/python" -m pip install "$pypi_artifacts"/*.whl
+          "$RUNNER_TEMP/sdk-wheel/bin/python" -c 'from plasma_sdk.helpers import PlasmaClient'
+      - name: Dry-run NuGet package
+        run: |
+          mkdir "$RUNNER_TEMP/nuget-smoke-feed"
+          dotnet nuget push "$RUNNER_TEMP/sdk-artifacts/nuget/"*.nupkg --source "$RUNNER_TEMP/nuget-smoke-feed"
+      - name: Dry-run npm package
+        run: |
+          mkdir "$RUNNER_TEMP/npm-sdk-smoke"
+          cd "$RUNNER_TEMP/npm-sdk-smoke"
+          npm install --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
+          node --input-type=module -e "import { PlasmaClient } from 'plasma-sdk-typescript'; if (typeof PlasmaClient !== 'function') process.exit(1)"
+          npm publish --dry-run --access public --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
