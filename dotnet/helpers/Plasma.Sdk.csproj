@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageId>Plasma.Sdk</PackageId>
+    <PackageVersion>0.1.0</PackageVersion>
+    <Authors>Plasma Industries</Authors>
+    <Description>.NET SDK for the Plasma MES API</Description>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
