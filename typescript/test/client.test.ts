@@ -252,7 +252,7 @@ it("interprets an HTTP-date Retry-After relative to the current time", async () 
   expect(requests).toBe(2);
 });
 
-async function deviceFixture(handleRefresh: (response: ServerResponse, attempt: number) => void) {
+async function expiredDeviceFixture(handleRefresh: (response: ServerResponse, attempt: number) => void) {
   const clock = vi.spyOn(Date, "now").mockReturnValue(fixtureTime);
   const authorize = vi.fn();
   const refreshTokens: string[] = [];
@@ -279,41 +279,41 @@ async function deviceFixture(handleRefresh: (response: ServerResponse, attempt: 
     json(response, 200, { data: [], next_cursor: null, has_more: false });
   });
   const client = new PlasmaClient({ baseUrl, auth: deviceGrant({ clientId: "public-client", onDeviceCode: authorize }) });
-  return { client, clock, authorize, refreshTokens };
+  await client.v1.parts.get();
+  clock.mockReturnValue(fixtureTime + 61_000);
+  return {
+    client, clock, authorize, refreshTokens,
+    expectRefreshTokenRetained() {
+      expect(refreshTokens).toEqual(["refresh-1", "refresh-1"]);
+      expect(authorize).toHaveBeenCalledTimes(1);
+    },
+  };
 }
 
 it("reuses a device refresh token when the issuer does not rotate it", async () => {
-  const { client, clock, authorize, refreshTokens } = await deviceFixture((response) => {
+  const { client, clock, expectRefreshTokenRetained } = await expiredDeviceFixture((response) => {
     json(response, 200, { access_token: "renewed", token_type: "Bearer", expires_in: 60 });
   });
   await client.v1.parts.get();
-  clock.mockReturnValue(fixtureTime + 61_000);
-  await client.v1.parts.get();
   clock.mockReturnValue(fixtureTime + 122_000);
   await client.v1.parts.get();
-  expect(refreshTokens).toEqual(["refresh-1", "refresh-1"]);
-  expect(authorize).toHaveBeenCalledTimes(1);
+  expectRefreshTokenRetained();
 });
 
 it("keeps the device refresh token after a temporary token endpoint failure", async () => {
-  const { client, clock, authorize, refreshTokens } = await deviceFixture((response, attempt) => {
+  const { client, expectRefreshTokenRetained } = await expiredDeviceFixture((response, attempt) => {
     if (attempt === 1) return json(response, 503, { error: "temporarily_unavailable" });
     json(response, 200, { access_token: "renewed", token_type: "Bearer", expires_in: 60, refresh_token: "rotated" });
   });
-  await client.v1.parts.get();
-  clock.mockReturnValue(fixtureTime + 61_000);
   await expect(client.v1.parts.get()).rejects.toMatchObject({ status: 503 });
   await client.v1.parts.get();
-  expect(refreshTokens).toEqual(["refresh-1", "refresh-1"]);
-  expect(authorize).toHaveBeenCalledTimes(1);
+  expectRefreshTokenRetained();
 });
 
 it("reauthorizes within the same acquisition when a refresh grant is invalid", async () => {
-  const { client, clock, authorize, refreshTokens } = await deviceFixture((response) => {
+  const { client, authorize, refreshTokens } = await expiredDeviceFixture((response) => {
     json(response, 400, { error: "invalid_grant" });
   });
-  await client.v1.parts.get();
-  clock.mockReturnValue(fixtureTime + 61_000);
   await expect(client.v1.parts.get()).resolves.toMatchObject({ hasMore: false });
   expect(refreshTokens).toEqual(["refresh-1"]);
   expect(authorize).toHaveBeenCalledTimes(2);
