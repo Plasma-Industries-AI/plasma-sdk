@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '37 8 * * *'
   workflow_dispatch:
+    inputs:
+      spec_url:
+        description: OpenAPI spec URL override
+        required: false
+        type: string
 
 concurrency:
   group: sdk-spec-sync
@@ -20,16 +25,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SYNC_BRANCH: automation/sync-v1-spec
+      SYNC_BRANCH: ${{ inputs.spec_url && 'automation/sync-v1-spec-override' || 'automation/sync-v1-spec' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
           ref: main
+      - name: Validate the OpenAPI URL override
+        if: inputs.spec_url != ''
+        env:
+          SPEC_URL_OVERRIDE: ${{ inputs.spec_url }}
+        run: |
+          pattern='^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]+)?([/?][A-Za-z0-9._~!$&()*+,;=:@%/?-]*)?$'
+          if [[ ! "$SPEC_URL_OVERRIDE" =~ $pattern ]]; then
+            echo '::error::spec_url must be an HTTPS URL with a plain host and a URL-encoded path or query.'
+            exit 1
+          fi
       - run: bash generators/install-kiota.sh
       - name: Refresh the spec and clients
         env:
-          PLASMA_API_SPEC_URL: ${{ vars.PLASMA_API_SPEC_URL }}
+          PLASMA_API_SPEC_URL: ${{ inputs.spec_url || vars.PLASMA_API_SPEC_URL }}
         run: bash generators/refresh-spec.sh
       - name: Check for drift or an existing sync PR
         id: diff
@@ -101,5 +116,8 @@ jobs:
           delete-branch: true
           add-paths: ${{ steps.diff.outputs.paths }}
           commit-message: Sync the v1 OpenAPI spec and SDKs
-          title: Sync the v1 OpenAPI spec and SDKs
-          body: The live v1 OpenAPI document changed. Review the spec and generated client changes together.
+          title: ${{ inputs.spec_url && 'Sync SDKs from an OpenAPI URL override' || 'Sync the v1 OpenAPI spec and SDKs' }}
+          body: >-
+            ${{ inputs.spec_url
+            && format('Dispatched by `{0}`. OpenAPI URL override: `{1}`. Review the spec and generated client changes together.', github.actor, inputs.spec_url)
+            || 'The live v1 OpenAPI document changed. Review the spec and generated client changes together.' }}
