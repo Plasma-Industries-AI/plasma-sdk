@@ -46,6 +46,8 @@ jobs:
         env:
           PLASMA_API_SPEC_URL: ${{ inputs.spec_url || vars.PLASMA_API_SPEC_URL }}
         run: bash generators/refresh-spec.sh
+      - name: Generate error reference
+        run: python3 generators/error-reference.py
       - name: Check for drift or an existing sync PR
         id: diff
         env:
@@ -54,7 +56,7 @@ jobs:
           set -euo pipefail
           output_paths=$(jq -er .output generators/*.json)
           mapfile -t generated_paths <<<"$output_paths"
-          sync_paths=(spec/openapi.v1.json "${generated_paths[@]}")
+          sync_paths=(spec/openapi.v1.json docs/error-codes.md "${generated_paths[@]}")
           drift=$(git status --porcelain --untracked-files=all -- "${sync_paths[@]}")
           if [[ -z "$drift" ]]; then
             existing=$(gh pr list --state open --base main --head "$SYNC_BRANCH" --json number --jq 'length')
