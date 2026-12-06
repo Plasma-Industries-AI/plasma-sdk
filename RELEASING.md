@@ -13,21 +13,20 @@ filename `release.yml` and environment `release` in all three registrations.
 
 | Registry | Setup |
 | --- | --- |
-| NuGet | Open **Trusted Publishing** in the account menu. Create a GitHub Actions policy scoped to `Plasma.Sdk` with permission to publish new packages and versions. Set the GitHub Actions `NUGET_USER` variable to the NuGet profile username used by the policy. Check that the policy is active immediately before releasing. A pending policy for a private repository can expire after seven days. [NuGet trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) |
+| NuGet | Open **Trusted Publishing** in the account menu. Create a GitHub Actions policy scoped to `Plasma.Sdk` with permission to publish new packages and versions. Confirm that the Tofu-managed GitHub Actions `NUGET_USER` variable contains the NuGet profile username used by the policy. Check that the policy is active immediately before releasing. A pending policy for a private repository can expire after seven days. [NuGet trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) |
 | PyPI | Add a pending publisher for `plasma-sdk` from account settings for the first release. For an existing project, use **Manage → Publishing**. [PyPI trusted publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) · [PyPI pending publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) |
 | npm | Use **Settings → Trusted Publisher** on the package and permit direct `npm publish`. If the package page does not exist, a maintainer must first establish ownership with an interactive, 2FA-approved bootstrap publication at a version distinct from the first coordinated release. Verify package ownership and availability before choosing that bootstrap version. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) · [Creating an unscoped public package](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/) |
 
 ## First release preconditions
 
-- [P-8471](https://linear.app/plasma-industries/issue/P-8471) is Done, and the
-  pinned spec and generated clients include the shared `ApiError` schema.
-- [P-8472](https://linear.app/plasma-industries/issue/P-8472) is Done, and
-  `plasma-sdk` is public after the repository-history scan.
+- The pinned spec and generated clients include the shared `ApiError` schema.
+- `plasma-sdk` is public after the repository-history scan.
 - Production serves [`/v1/openapi.json`](https://api.useplasma.ai/v1/openapi.json),
   and the response matches `spec/openapi.v1.json` in the commit to be tagged.
 
-Use the dry-run checks for workflow verification. Engineering pushes the first
-release tag after all three preconditions and the registry setup are complete.
+The `pipeline-tests` job in [SDK CI](.github/workflows/ci.yml) builds and checks
+all three packages without uploading them to a registry. Engineering pushes the
+first release tag after all three preconditions and the registry setup are complete.
 
 ## Publish
 

@@ -9,25 +9,33 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 
+def package_metadata(root):
+    dotnet = ET.parse(root / "dotnet/helpers/Plasma.Sdk.csproj")
+    python = tomllib.loads((root / "python/pyproject.toml").read_text())["project"]
+    npm = json.loads((root / "typescript/package.json").read_text())
+    return {
+        "NuGet": (dotnet.findtext("./PropertyGroup/PackageId"), dotnet.findtext("./PropertyGroup/PackageVersion")),
+        "PyPI": (python["name"], python.get("version")),
+        "npm": (npm["name"], npm.get("version")),
+    }
+
+
+def check_versions(packages, expected_version, source):
+    for registry, (_, actual) in packages.items():
+        if not isinstance(actual, str) or not actual or actual != expected_version:
+            raise ValueError(f"{registry} package version {actual!r} does not match {source}")
+
+
 def release_urls(root, tag):
     if not re.fullmatch(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", tag):
         raise ValueError(f"Expected a vMAJOR.MINOR.PATCH tag, got {tag!r}")
 
     version = tag[1:]
-    dotnet = ET.parse(root / "dotnet/helpers/Plasma.Sdk.csproj")
-    python = tomllib.loads((root / "python/pyproject.toml").read_text())["project"]
-    npm = json.loads((root / "typescript/package.json").read_text())
-    for registry, actual in (
-        ("NuGet", dotnet.findtext("./PropertyGroup/PackageVersion")),
-        ("PyPI", python.get("version")),
-        ("npm", npm.get("version")),
-    ):
-        if actual != version:
-            raise ValueError(f"{registry} package version {actual!r} does not match tag {tag}")
-
-    nuget_id = quote(dotnet.findtext("./PropertyGroup/PackageId").lower(), safe="")
-    pypi_id = quote(python["name"], safe="")
-    npm_id = quote(npm["name"], safe="@")
+    packages = package_metadata(root)
+    check_versions(packages, version, f"tag {tag}")
+    nuget_id = quote(packages["NuGet"][0].lower(), safe="")
+    pypi_id = quote(packages["PyPI"][0], safe="")
+    npm_id = quote(packages["npm"][0], safe="@")
     return {
         "NuGet": f"https://api.nuget.org/v3-flatcontainer/{nuget_id}/{version}/{nuget_id}.{version}.nupkg",
         "PyPI": f"https://pypi.org/pypi/{pypi_id}/{version}/json",
@@ -50,10 +58,18 @@ def check_unpublished(urls):
 
 def main():
     parser = argparse.ArgumentParser(description="Validate an SDK release tag and registry versions")
-    parser.add_argument("tag")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--offline", action="store_true", help="Check that the three package versions match")
+    mode.add_argument("tag", nargs="?", help="Check a release tag and query the public registries")
     args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
     try:
-        check_unpublished(release_urls(Path(__file__).resolve().parents[1], args.tag))
+        if args.offline:
+            packages = package_metadata(root)
+            version = packages["NuGet"][1]
+            check_versions(packages, version, f"NuGet version {version!r}")
+        else:
+            check_unpublished(release_urls(root, args.tag))
     except ValueError as error:
         parser.exit(1, f"{error}\n")
 

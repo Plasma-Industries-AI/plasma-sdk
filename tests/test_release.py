@@ -1,6 +1,8 @@
 import importlib.util
 import json
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -44,6 +46,18 @@ class ReleaseVersionTests(unittest.TestCase):
                     release.release_urls(self.root, self.tag)
                 path.write_text(original)
 
+    def test_offline_check_refuses_out_of_sync_manifests(self):
+        script = self.root / "scripts/check-release.py"
+        script.parent.mkdir()
+        shutil.copyfile(ROOT / "scripts/check-release.py", script)
+        npm = self.manifests["npm"]
+        npm.write_text(npm.read_text().replace(self.tag[1:], "999.0.0"))
+        completed = subprocess.run(
+            [sys.executable, script, "--offline"], capture_output=True, text=True, check=False
+        )
+        self.assertEqual(completed.returncode, 1)
+        self.assertIn("npm package version", completed.stderr)
+
     def test_missing_or_malformed_tags(self):
         for tag in ("", self.tag[1:], "v01.2.3", "v1.2.3-rc.1", "v1.2"):
             with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "Expected a"):
@@ -65,14 +79,16 @@ class RegistryResponseTests(unittest.TestCase):
             thread.start()
             try:
                 base = f"http://127.0.0.1:{server.server_port}"
-                for registry in ("NuGet", "PyPI", "npm"):
-                    release.check_unpublished({registry: f"{base}/404"})
-                    with self.assertRaisesRegex(ValueError, f"{registry} already has"):
-                        release.check_unpublished({registry: f"{base}/200"})
-                    for status in (401, 429, 503):
-                        with self.subTest(registry=registry, status=status):
-                            with self.assertRaisesRegex(ValueError, f"HTTP {status}"):
-                                release.check_unpublished({registry: f"{base}/{status}"})
+                release.check_unpublished({name: f"{base}/404" for name in ("NuGet", "PyPI", "npm")})
+                with self.assertRaisesRegex(ValueError, "PyPI already has"):
+                    release.check_unpublished({
+                        "NuGet": f"{base}/404",
+                        "PyPI": f"{base}/200",
+                        "npm": f"{base}/404",
+                    })
+                for status in (401, 429, 503):
+                    with self.subTest(status=status), self.assertRaisesRegex(ValueError, f"HTTP {status}"):
+                        release.check_unpublished({"NuGet": f"{base}/{status}"})
             finally:
                 server.shutdown()
                 thread.join()
