@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using Microsoft.Kiota.Abstractions.Authentication;
 using Microsoft.Kiota.Http.HttpClientLibrary;
@@ -10,8 +11,9 @@ using Part = Plasma.Sdk.V1.Parts.Item.PartsGetResponse;
 
 namespace Plasma.Sdk.Helpers;
 
-public sealed record VersionedPart(Guid Id, Part Value, string ETag);
-public sealed record CursorPage<T>(IReadOnlyList<T> Items, string? NextCursor);
+public abstract record VersionedPart(Guid Id, string ETag);
+public sealed record VersionedPart<T>(Guid Id, T Value, string ETag) : VersionedPart(Id, ETag);
+public sealed record CursorPage<T>(IReadOnlyList<T> Items, string? NextCursor, bool? HasMore = null);
 
 public sealed class PlasmaClient : IDisposable
 {
@@ -21,7 +23,7 @@ public sealed class PlasmaClient : IDisposable
     public global::Plasma.Sdk.PlasmaClient Api { get; }
 
     public PlasmaClient(Uri baseUrl, Uri tokenIssuer, TokenProvider tokenProvider, int maxAttempts = 4,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null, TimeSpan? requestTimeout = null)
     {
         ValidateUrl(baseUrl, nameof(baseUrl));
         ValidateUrl(tokenIssuer, nameof(tokenIssuer));
@@ -29,15 +31,16 @@ public sealed class PlasmaClient : IDisposable
         ArgumentOutOfRangeException.ThrowIfLessThan(maxAttempts, 1);
 
         var clock = timeProvider ?? TimeProvider.System;
-        issuerClient = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+        issuerClient = new HttpClient(PlasmaTransport.CreateHandler())
         {
-            BaseAddress = tokenIssuer,
+            BaseAddress = new Uri(tokenIssuer.AbsoluteUri.TrimEnd('/') + "/"),
+            Timeout = requestTimeout ?? TimeSpan.FromSeconds(100),
         };
         var tokens = new TokenCache(issuerClient, tokenProvider, clock);
         apiClient = new HttpClient(new HeadersInspectionHandler
         {
-            InnerHandler = new PlasmaTransport(baseUrl, tokens, maxAttempts, clock),
-        });
+            InnerHandler = new PlasmaTransport(baseUrl, tokens, maxAttempts, clock, issuerClient.Timeout),
+        }) { Timeout = Timeout.InfiniteTimeSpan };
         var adapter = new HttpClientRequestAdapter(new AnonymousAuthenticationProvider(), httpClient: apiClient)
         {
             BaseUrl = baseUrl.AbsoluteUri.TrimEnd('/'),
@@ -45,13 +48,19 @@ public sealed class PlasmaClient : IDisposable
         Api = new global::Plasma.Sdk.PlasmaClient(adapter);
     }
 
-    public IAsyncEnumerable<PartsGetResponse_data> ListPartsAsync(CancellationToken cancellationToken = default) =>
+    public IAsyncEnumerable<PartsGetResponse_data> ListPartsAsync(
+        Action<PartsRequestBuilder.PartsRequestBuilderGetQueryParameters>? configure = null,
+        CancellationToken cancellationToken = default) =>
         IterateAsync<PartsGetResponse_data>(async (cursor, ct) =>
         {
-            var page = await Api.V1.Parts.GetAsPartsGetResponseAsync(
-                config => config.QueryParameters.Cursor = cursor, ct).ConfigureAwait(false)
+            var page = await Api.V1.Parts.GetAsPartsGetResponseAsync(config =>
+            {
+                configure?.Invoke(config.QueryParameters);
+                if (cursor is not null)
+                    config.QueryParameters.Cursor = cursor;
+            }, ct).ConfigureAwait(false)
                 ?? throw new InvalidDataException("Parts list returned an empty response.");
-            return new CursorPage<PartsGetResponse_data>(page.Data ?? [], page.NextCursor);
+            return new CursorPage<PartsGetResponse_data>(page.Data ?? [], page.NextCursor, page.HasMore);
         }, cancellationToken);
 
     public static async IAsyncEnumerable<T> IterateAsync<T>(
@@ -69,41 +78,51 @@ public sealed class PlasmaClient : IDisposable
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return item;
             }
-            if (page.NextCursor is not null && page.NextCursor == cursor)
+            if (page.HasMore == false || string.IsNullOrEmpty(page.NextCursor))
+                yield break;
+            if (page.NextCursor == cursor)
                 throw new InvalidDataException("The API returned the same paging cursor twice.");
             cursor = page.NextCursor;
-        } while (!string.IsNullOrEmpty(cursor));
+        } while (true);
     }
 
-    public async Task<VersionedPart> GetPartAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var headers = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
-        var part = await Api.V1.Parts[id].GetAsPartsGetResponseAsync(
-            config => config.Options.Add(headers), cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidDataException("Part read returned an empty response.");
-        if (!headers.ResponseHeaders.TryGetValue("ETag", out var values) ||
-            values.SingleOrDefault() is not { } etag ||
-            !System.Net.Http.Headers.EntityTagHeaderValue.TryParse(etag, out var parsed) || parsed.IsWeak ||
-            parsed.Tag == "*")
-            throw new InvalidDataException("Part read did not return a strong ETag.");
-        return new VersionedPart(id, part, etag);
-    }
+    public Task<VersionedPart<Part>> GetPartAsync(Guid id, CancellationToken cancellationToken = default) =>
+        WithVersionAsync(headers => Api.V1.Parts[id].GetAsPartsGetResponseAsync(
+            config => config.Options.Add(headers), cancellationToken), _ => id);
 
-    public Task<PartsPatchResponse?> UpdatePartAsync(VersionedPart version, PartsPatchRequestBody body,
+    public Task<VersionedPart<PartsPatchResponse>> UpdatePartAsync(VersionedPart version, PartsPatchRequestBody body,
         CancellationToken cancellationToken = default) =>
-        Api.V1.Parts[version.Id].PatchAsPartsPatchResponseAsync(body,
-            config => config.Headers.Add("If-Match", version.ETag), cancellationToken);
+        WithVersionAsync(headers => Api.V1.Parts[version.Id].PatchAsPartsPatchResponseAsync(body, config =>
+        {
+            config.Options.Add(headers);
+            config.Headers.Add("If-Match", version.ETag);
+        }, cancellationToken), _ => version.Id);
 
-    public Task<ByExternalIdPutResponse?> UpsertPartAsync(string externalId, ByExternalIdPutRequestBody body,
-        string? ifMatch = null, CancellationToken cancellationToken = default)
+    public Task<VersionedPart<ByExternalIdPutResponse>> UpsertPartAsync(string externalId, ByExternalIdPutRequestBody body,
+        VersionedPart? version = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(externalId);
-        return Api.V1.Parts.ByExternalId.PutAsByExternalIdPutResponseAsync(body, config =>
+        return WithVersionAsync(headers => Api.V1.Parts.ByExternalId.PutAsByExternalIdPutResponseAsync(body, config =>
         {
+            config.Options.Add(headers);
             config.QueryParameters.ExternalId = externalId;
-            if (ifMatch is not null)
-                config.Headers.Add("If-Match", ifMatch);
-        }, cancellationToken);
+            if (version is not null)
+                config.Headers.Add("If-Match", version.ETag);
+        }, cancellationToken), part => part.Id);
+    }
+
+    private static async Task<VersionedPart<T>> WithVersionAsync<T>(
+        Func<HeadersInspectionHandlerOption, Task<T?>> send, Func<T, Guid?> getId) where T : class
+    {
+        var headers = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
+        var part = await send(headers).ConfigureAwait(false);
+        if (part is null || getId(part) is not { } id)
+            throw new InvalidDataException("Part response did not contain a part ID.");
+        if (!headers.ResponseHeaders.TryGetValue("ETag", out var values) ||
+            values.SingleOrDefault() is not { } etag ||
+            !EntityTagHeaderValue.TryParse(etag, out var parsed) || parsed.IsWeak || parsed.Tag == "*")
+            throw new InvalidDataException("Part response did not return a strong ETag.");
+        return new VersionedPart<T>(id, part, etag);
     }
 
     public void Dispose()

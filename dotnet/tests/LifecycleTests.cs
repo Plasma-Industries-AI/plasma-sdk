@@ -149,6 +149,54 @@ public sealed class LifecycleTests
     }
 
     [Fact]
+    public async Task A_slow_response_is_cancelled_by_its_own_attempt_timeout()
+    {
+        var requests = 0;
+        await using var server = await StubServer.StartAsync(async context =>
+        {
+            if (context.Request.Path == "/oauth/token")
+            {
+                await StubServer.TokenAsync(context);
+                return;
+            }
+            Interlocked.Increment(ref requests);
+            await context.Response.StartAsync(context.RequestAborted);
+            await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+        });
+        using var client = new Client(server.Url, server.Url, TokenProvider.ClientCredentials("client", "secret"),
+            requestTimeout: TimeSpan.FromSeconds(1));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.Api.V1.Ping.GetAsPingGetResponseAsync());
+
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public async Task Paging_rejects_a_repeated_cursor_when_more_pages_are_advertised()
+    {
+        var calls = 0;
+        await using var server = await StubServer.StartAsync(context =>
+        {
+            if (context.Request.Path == "/oauth/token")
+                return StubServer.TokenAsync(context);
+            Interlocked.Increment(ref calls);
+            return StubServer.JsonAsync(context, 200, new
+            {
+                data = Array.Empty<string>(), next_cursor = "repeated", has_more = true,
+            });
+        });
+        using var client = new Client(server.Url, server.Url, TokenProvider.ClientCredentials("client", "secret"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(async () =>
+        {
+            await foreach (var part in client.ListPartsAsync())
+                Assert.Fail("The stub yielded an unexpected part.");
+        });
+
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
     public async Task Paging_stops_on_the_checkpoint_when_has_more_is_false()
     {
         var calls = 0;

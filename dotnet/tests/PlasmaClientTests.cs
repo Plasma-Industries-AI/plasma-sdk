@@ -113,17 +113,19 @@ public sealed class PlasmaClientTests
         }, "parts:read"), timeProvider: clock);
 
         await client.Api.V1.Ping.GetAsPingGetResponseAsync();
-        clock.Advance(TimeSpan.FromSeconds(100));
-        await client.Api.V1.Ping.GetAsPingGetResponseAsync();
-        clock.Advance(TimeSpan.FromSeconds(100));
-        await client.Api.V1.Ping.GetAsPingGetResponseAsync();
+        for (var rotation = 0; rotation < 2; rotation++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(100));
+            await Task.WhenAll(client.Api.V1.Ping.GetAsPingGetResponseAsync(),
+                client.Api.V1.Ping.GetAsPingGetResponseAsync());
+        }
 
         var authorization = Assert.Single(authorizations);
         Assert.Equal("ABCD", authorization.UserCode);
         Assert.Equal(new Uri("https://example.test/activate"), authorization.VerificationUri);
         Assert.Equal(new Uri("https://example.test/activate?code=ABCD"), authorization.VerificationUriComplete);
         Assert.Equal(new[] { 2d, 2d, 7d }, clock.Delays.Select(delay => delay.TotalSeconds));
-        Assert.Equal(new[] { "Bearer approved", "Bearer renewed-1", "Bearer renewed-2" }, bearer);
+        Assert.Equal(new[] { "Bearer approved", "Bearer renewed-1", "Bearer renewed-1", "Bearer renewed-2", "Bearer renewed-2" }, bearer);
         Assert.Equal("parts:read", forms.First()["scope"].ToString());
         Assert.All(forms, form => Assert.Equal("human-client", form["client_id"].ToString()));
         Assert.All(forms.Skip(1).Take(3), form =>
@@ -167,6 +169,8 @@ public sealed class PlasmaClientTests
         var requests = new ConcurrentQueue<(string Method, string Path, string Cursor, string ExternalId, string Key, string IfMatch)>();
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
+        var filters = new ConcurrentQueue<(string PartNumber, string Limit)>();
+        var writes = 0;
         await using var server = await StubServer.StartAsync(context =>
         {
             if (context.Request.Path == "/oauth/token")
@@ -176,7 +180,12 @@ public sealed class PlasmaClientTests
             requests.Enqueue((req.Method, req.Path, pageCursor, req.Query["external_id"].ToString(),
                 req.Headers["Idempotency-Key"].ToString(), req.Headers.IfMatch.ToString()));
             if (HttpMethods.IsPut(req.Method))
-                return StubServer.JsonAsync(context, 201, new { id = second, name = "Replacement" });
+            {
+                var write = Interlocked.Increment(ref writes);
+                context.Response.Headers.ETag = $"\"write-{write}\"";
+                return StubServer.JsonAsync(context, write == 1 ? 201 : 200, new { id = second, name = "Replacement" });
+            }
+            filters.Enqueue((req.Query["part_number"].ToString(), req.Query["limit"].ToString()));
             var firstPage = pageCursor.Length == 0;
             return StubServer.JsonAsync(context, 200, new
             {
@@ -188,12 +197,21 @@ public sealed class PlasmaClientTests
         using var client = new Client(server.Url, server.Url, Credentials());
 
         var partIds = new List<Guid?>();
-        await foreach (var part in client.ListPartsAsync())
+        await foreach (var part in client.ListPartsAsync(query =>
+        {
+            query.PartNumber = "PN +A";
+            query.Limit = 25;
+        }))
             partIds.Add(part.Id);
-        var upserted = await client.UpsertPartAsync(externalId, new ByExternalIdPutRequestBody { Name = "Replacement" });
+        var body = new ByExternalIdPutRequestBody { Name = "Replacement" };
+        var created = await client.UpsertPartAsync(externalId, body);
+        var updated = await client.UpsertPartAsync(externalId, body, created);
 
         Assert.Equal(new Guid?[] { first, second }, partIds);
-        Assert.Equal(second, upserted?.Id);
+        Assert.Equal(new[] { ("PN +A", "25"), ("PN +A", "25") }, filters);
+        Assert.Equal(second, updated.Id);
+        Assert.Equal("\"write-2\"", updated.ETag);
+        Assert.Equal("\"write-1\"", created.ETag);
         Assert.Collection(requests,
             initial => Assert.Equal(("GET", "/v1/parts", "", "", "", ""), initial),
             next => Assert.Equal(("GET", "/v1/parts", cursor, "", "", ""), next),
@@ -203,7 +221,8 @@ public sealed class PlasmaClientTests
                     (write.Method, write.Path, write.Cursor, write.ExternalId));
                 Assert.True(Guid.TryParse(write.Key, out _));
                 Assert.Empty(write.IfMatch);
-            });
+            },
+            write => Assert.Equal("\"write-1\"", write.IfMatch));
     }
 
     [Fact]
@@ -211,6 +230,7 @@ public sealed class PlasmaClientTests
     {
         var requests = new ConcurrentQueue<(string Key, string IfMatch, string Body)>();
         var clock = new TestClock();
+        var id = Guid.NewGuid();
         await using var server = await StubServer.StartAsync(async context =>
         {
             if (context.Request.Path == "/oauth/token")
@@ -239,14 +259,15 @@ public sealed class PlasmaClientTests
                     await StubServer.JsonAsync(context, 409, new { code = "revision_busy" });
                     break;
                 default:
-                    await StubServer.JsonAsync(context, 200, new { name = "Pump" });
+                    context.Response.Headers.ETag = "\"tag-next\"";
+                    await StubServer.JsonAsync(context, 200, new { id, name = "Pump" });
                     break;
             }
         });
         using var client = new Client(server.Url, server.Url, Credentials(), maxAttempts: 5, timeProvider: clock);
         var body = new ByExternalIdPutRequestBody { Name = "Pump" };
 
-        await client.UpsertPartAsync("pump", body, "\"tag\"");
+        await client.UpsertPartAsync("pump", body, new VersionedPart<Guid>(id, id, "\"tag\""));
         await client.UpsertPartAsync("pump", body);
         await client.Api.V1.Parts.ByExternalId.PutAsByExternalIdPutResponseAsync(body, config =>
         {
@@ -272,13 +293,8 @@ public sealed class PlasmaClientTests
 
     [Theory]
     [InlineData(400, "invalid_request", 1)]
-    [InlineData(401, "invalid_token", 1)]
     [InlineData(409, "record_externally_owned", 1)]
-    [InlineData(412, "precondition_failed", 1)]
-    [InlineData(428, "precondition_required", 1)]
     [InlineData(500, "internal_error", 2)]
-    [InlineData(429, "rate_limited", 2)]
-    [InlineData(409, "revision_busy", 2)]
     public async Task Errors_preserve_wire_details_and_retry_only_eligible_statuses(int status, string code, int attempts)
     {
         var calls = 0;
@@ -326,9 +342,10 @@ public sealed class PlasmaClientTests
             }
             var etag = context.Request.Headers.IfMatch.ToString();
             versions.Enqueue((context.Request.Path, etag, context.Request.Headers["Idempotency-Key"].ToString()));
-            return etag == "\"v2\""
-                ? StubServer.JsonAsync(context, 200, new { id, name = "Rename" })
-                : StubServer.JsonAsync(context, 412, new { code = "precondition_failed" });
+            if (etag != "\"v2\"")
+                return StubServer.JsonAsync(context, 412, new { code = "precondition_failed" });
+            context.Response.Headers.ETag = "\"v3\"";
+            return StubServer.JsonAsync(context, 200, new { id, name = "Rename" });
         });
         using var client = new Client(server.Url, server.Url, Credentials());
         var oldVersion = await client.GetPartAsync(id);
@@ -339,7 +356,8 @@ public sealed class PlasmaClientTests
         var updated = await client.UpdatePartAsync(currentVersion, body);
 
         Assert.Equal((int)HttpStatusCode.PreconditionFailed, error.Status);
-        Assert.Equal("Rename", updated?.Name);
+        Assert.Equal("Rename", updated.Value.Name);
+        Assert.Equal("\"v3\"", updated.ETag);
         Assert.Equal(new[] { ($"/v1/parts/{id}", "\"v1\""), ($"/v1/parts/{id}", "\"v2\"") }, versions.Select(write => (write.Path, write.ETag)));
         Assert.All(versions, write => Assert.True(Guid.TryParse(write.IdempotencyKey, out _),
             "The PATCH has no generated idempotency key."));

@@ -3,10 +3,18 @@ using System.Net.Http.Headers;
 
 namespace Plasma.Sdk.Helpers;
 
-internal sealed class PlasmaTransport(Uri apiBase, TokenCache tokens, int maxAttempts, TimeProvider clock)
-    : DelegatingHandler(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+internal sealed class PlasmaTransport(Uri apiBase, TokenCache tokens, int maxAttempts, TimeProvider clock,
+    TimeSpan requestTimeout) : HttpMessageHandler
 {
     private const string IdempotencyKey = "Idempotency-Key";
+    private readonly HttpClient http = new(CreateHandler()) { Timeout = requestTimeout };
+
+    internal static SocketsHttpHandler CreateHandler() => new()
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+    };
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
         CancellationToken cancellationToken)
@@ -37,10 +45,12 @@ internal sealed class PlasmaTransport(Uri apiBase, TokenCache tokens, int maxAtt
                 foreach (var header in request.Content!.Headers)
                     outgoing.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
             }
-            outgoing.Headers.Authorization = new AuthenticationHeaderValue("Bearer",
-                await tokens.GetAsync(cancellationToken).ConfigureAwait(false));
+            var accessToken = await tokens.GetAsync(cancellationToken).ConfigureAwait(false);
+            outgoing.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
 
-            var response = await base.SendAsync(outgoing, cancellationToken).ConfigureAwait(false);
+            var response = await http.SendAsync(outgoing, cancellationToken).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                tokens.Invalidate(accessToken);
             if (response.IsSuccessStatusCode)
                 return response;
             TimeSpan delay;
@@ -58,6 +68,13 @@ internal sealed class PlasmaTransport(Uri apiBase, TokenCache tokens, int maxAtt
             }
             await TokenProvider.WaitAsync(delay, clock, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            http.Dispose();
+        base.Dispose(disposing);
     }
 
     private static bool ShouldRetry(PlasmaApiException error) =>

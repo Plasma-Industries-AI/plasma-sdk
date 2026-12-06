@@ -36,19 +36,21 @@ public sealed class TokenProvider
         return new TokenProvider(clientId, null, scope, showCode);
     }
 
+    internal bool UsesDeviceGrant => showCode is not null;
+
     internal async Task<JsonElement> IssueAsync(HttpClient issuer, TimeProvider clock, string? refreshToken,
         CancellationToken cancellationToken)
     {
         if (refreshToken is not null)
-            return await PostAsync(issuer, "/oauth/token", cancellationToken, ("client_id", clientId),
+            return await PostAsync(issuer, "oauth/token", cancellationToken, ("client_id", clientId),
                 ("grant_type", "refresh_token"), ("refresh_token", refreshToken)).ConfigureAwait(false);
 
         if (clientSecret is not null)
-            return await PostAsync(issuer, "/oauth/token", cancellationToken, ("client_id", clientId),
+            return await PostAsync(issuer, "oauth/token", cancellationToken, ("client_id", clientId),
                 ("grant_type", "client_credentials"), ("client_secret", clientSecret), ("scope", scope)).ConfigureAwait(false);
 
         var started = clock.GetTimestamp();
-        var device = await PostAsync(issuer, "/oauth/device_authorization", cancellationToken,
+        var device = await PostAsync(issuer, "oauth/device_authorization", cancellationToken,
             ("client_id", clientId), ("scope", scope)).ConfigureAwait(false);
         var expiresIn = TimeSpan.FromSeconds(device.PositiveSeconds("expires_in"));
         var interval = TimeSpan.FromSeconds(device.PositiveSeconds("interval", 5));
@@ -66,7 +68,7 @@ public sealed class TokenProvider
                 break;
             try
             {
-                return await PostAsync(issuer, "/oauth/token", cancellationToken, ("client_id", clientId),
+                return await PostAsync(issuer, "oauth/token", cancellationToken, ("client_id", clientId),
                     ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
                     ("device_code", deviceCode)).ConfigureAwait(false);
             }
@@ -107,27 +109,39 @@ public sealed class TokenProvider
 internal sealed class TokenCache(HttpClient issuer, TokenProvider provider, TimeProvider clock)
 {
     private readonly SemaphoreSlim mutex = new(1);
-    private string? accessToken;
+    private AccessToken? accessToken;
     private string? refreshToken;
-    private TimeSpan lifetime;
-    private long issuedAt;
 
-    internal async Task<string> GetAsync(CancellationToken cancellationToken)
+    internal sealed record AccessToken(string Value, long IssuedAt, TimeSpan Lifetime);
+
+    internal void Invalidate(AccessToken rejected) => Interlocked.CompareExchange(ref accessToken, null, rejected);
+
+    internal async Task<AccessToken> GetAsync(CancellationToken cancellationToken)
     {
         await mutex.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (accessToken is not null && clock.GetElapsedTime(issuedAt) < lifetime)
-                return accessToken;
-            var token = await provider.IssueAsync(issuer, clock, refreshToken, cancellationToken).ConfigureAwait(false);
-            var seconds = token.PositiveSeconds("expires_in");
+            if (Volatile.Read(ref accessToken) is { } current && clock.GetElapsedTime(current.IssuedAt) < current.Lifetime)
+                return current;
+            JsonElement token;
+            try
+            {
+                token = await provider.IssueAsync(issuer, clock, refreshToken, cancellationToken).ConfigureAwait(false);
+            }
+            catch (PlasmaApiException error) when (refreshToken is not null && error.Code == "invalid_grant")
+            {
+                refreshToken = null;
+                token = await provider.IssueAsync(issuer, clock, null, cancellationToken).ConfigureAwait(false);
+            }
             if (!string.Equals(token.RequiredString("token_type"), "Bearer", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("The issuer did not return a Bearer token.");
-            accessToken = token.RequiredString("access_token");
-            refreshToken = token.String("refresh_token") ?? refreshToken;
-            issuedAt = clock.GetTimestamp();
-            lifetime = TimeSpan.FromSeconds(seconds - Math.Min(30, seconds * 0.1));
-            return accessToken;
+            var seconds = token.PositiveSeconds("expires_in");
+            var renewed = new AccessToken(token.RequiredString("access_token"), clock.GetTimestamp(),
+                TimeSpan.FromSeconds(seconds - Math.Min(30, seconds * 0.1)));
+            if (provider.UsesDeviceGrant)
+                refreshToken = token.String("refresh_token") ?? refreshToken;
+            Volatile.Write(ref accessToken, renewed);
+            return renewed;
         }
         finally
         {
