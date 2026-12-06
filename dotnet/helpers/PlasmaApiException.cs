@@ -37,10 +37,10 @@ public sealed class PlasmaApiException : Exception
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
             var body = document.RootElement;
             var error = body.String("error");
-            var code = body.NonEmptyString("code");
+            var code = body.NonEmptyString(isOAuthResponse ? "error" : "code");
             var violations = body.Array("violations").Select(ParseViolation).OfType<PlasmaViolation>();
             var positions = body.Array("positions").Select(ParsePosition).OfType<PlasmaComponentPosition>();
-            return new PlasmaApiException(response.StatusCode, code ?? (isOAuthResponse ? error : null),
+            return new PlasmaApiException(response.StatusCode, code,
                 body.NonEmptyString("request_id") ?? requestId,
                 body.String("error_description") ?? error ?? message, Array.AsReadOnly(violations.ToArray()),
                 Array.AsReadOnly(positions.ToArray()));
