@@ -1,0 +1,135 @@
+from __future__ import annotations
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from kiota_abstractions.base_request_builder import BaseRequestBuilder
+from kiota_abstractions.base_request_configuration import RequestConfiguration
+from kiota_abstractions.default_query_parameters import QueryParameters
+from kiota_abstractions.get_path_parameters import get_path_parameters
+from kiota_abstractions.method import Method
+from kiota_abstractions.request_adapter import RequestAdapter
+from kiota_abstractions.request_information import RequestInformation
+from kiota_abstractions.request_option import RequestOption
+from kiota_abstractions.serialization import Parsable, ParsableFactory
+from typing import Any, Optional, TYPE_CHECKING, Union
+from warnings import warn
+
+if TYPE_CHECKING:
+    from .work_instruction429_error import WorkInstruction429Error
+    from .work_instruction4_x_x_error import WorkInstruction4XXError
+    from .work_instruction5_x_x_error import WorkInstruction5XXError
+    from .work_instruction_put_request_body import WorkInstructionPutRequestBody
+    from .work_instruction_put_response import WorkInstructionPutResponse
+
+class WorkInstructionRequestBuilder(BaseRequestBuilder):
+    """
+    Builds and executes requests for operations under /v1/operations/{-id}/work-instruction
+    """
+    def __init__(self,request_adapter: RequestAdapter, path_parameters: Union[str, dict[str, Any]]) -> None:
+        """
+        Instantiates a new WorkInstructionRequestBuilder and sets the default values.
+        param path_parameters: The raw url or the url-template parameters for the request.
+        param request_adapter: The request adapter to use to execute the requests.
+        Returns: None
+        """
+        super().__init__(request_adapter, "{+baseurl}/v1/operations/{%2Did}/work-instruction", path_parameters)
+    
+    async def delete(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> None:
+        """
+        Requires revisions:write and If-Match with the parent revision ETag. Non-draft revisions return 409 revision_not_draft. Drafts on archived parts return 409 conflict. Clearing an empty link returns 204 and preserves the ETag.
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: None
+        """
+        request_info = self.to_delete_request_information(
+            request_configuration
+        )
+        from .work_instruction429_error import WorkInstruction429Error
+        from .work_instruction4_x_x_error import WorkInstruction4XXError
+        from .work_instruction5_x_x_error import WorkInstruction5XXError
+
+        error_mapping: dict[str, type[ParsableFactory]] = {
+            "429": WorkInstruction429Error,
+            "4XX": WorkInstruction4XXError,
+            "5XX": WorkInstruction5XXError,
+        }
+        if not self.request_adapter:
+            raise Exception("Http core is null") 
+        return await self.request_adapter.send_no_response_content_async(request_info, error_mapping)
+    
+    async def put(self,body: WorkInstructionPutRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[WorkInstructionPutResponse]:
+        """
+        Requires revisions:write and If-Match with the parent revision ETag. Non-draft revisions return 409 revision_not_draft. Drafts on archived parts return 409 conflict. External IDs are scoped to the caller's source system.
+        param body: The request body
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: Optional[WorkInstructionPutResponse]
+        """
+        if body is None:
+            raise TypeError("body cannot be null.")
+        request_info = self.to_put_request_information(
+            body, request_configuration
+        )
+        from .work_instruction429_error import WorkInstruction429Error
+        from .work_instruction4_x_x_error import WorkInstruction4XXError
+        from .work_instruction5_x_x_error import WorkInstruction5XXError
+
+        error_mapping: dict[str, type[ParsableFactory]] = {
+            "429": WorkInstruction429Error,
+            "4XX": WorkInstruction4XXError,
+            "5XX": WorkInstruction5XXError,
+        }
+        if not self.request_adapter:
+            raise Exception("Http core is null") 
+        from .work_instruction_put_response import WorkInstructionPutResponse
+
+        return await self.request_adapter.send_async(request_info, WorkInstructionPutResponse, error_mapping)
+    
+    def to_delete_request_information(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
+        """
+        Requires revisions:write and If-Match with the parent revision ETag. Non-draft revisions return 409 revision_not_draft. Drafts on archived parts return 409 conflict. Clearing an empty link returns 204 and preserves the ETag.
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: RequestInformation
+        """
+        request_info = RequestInformation(Method.DELETE, self.url_template, self.path_parameters)
+        request_info.configure(request_configuration)
+        request_info.headers.try_add("Accept", "application/json")
+        return request_info
+    
+    def to_put_request_information(self,body: WorkInstructionPutRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
+        """
+        Requires revisions:write and If-Match with the parent revision ETag. Non-draft revisions return 409 revision_not_draft. Drafts on archived parts return 409 conflict. External IDs are scoped to the caller's source system.
+        param body: The request body
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: RequestInformation
+        """
+        if body is None:
+            raise TypeError("body cannot be null.")
+        request_info = RequestInformation(Method.PUT, self.url_template, self.path_parameters)
+        request_info.configure(request_configuration)
+        request_info.headers.try_add("Accept", "application/json")
+        request_info.set_content_from_parsable(self.request_adapter, "application/json", body)
+        return request_info
+    
+    def with_url(self,raw_url: str) -> WorkInstructionRequestBuilder:
+        """
+        Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
+        param raw_url: The raw URL to use for the request builder.
+        Returns: WorkInstructionRequestBuilder
+        """
+        if raw_url is None:
+            raise TypeError("raw_url cannot be null.")
+        return WorkInstructionRequestBuilder(self.request_adapter, raw_url)
+    
+    @dataclass
+    class WorkInstructionRequestBuilderDeleteRequestConfiguration(RequestConfiguration[QueryParameters]):
+        """
+        Configuration for the request such as headers, query parameters, and middleware options.
+        """
+        warn("This class is deprecated. Please use the generic RequestConfiguration class generated by the generator.", DeprecationWarning)
+    
+    @dataclass
+    class WorkInstructionRequestBuilderPutRequestConfiguration(RequestConfiguration[QueryParameters]):
+        """
+        Configuration for the request such as headers, query parameters, and middleware options.
+        """
+        warn("This class is deprecated. Please use the generic RequestConfiguration class generated by the generator.", DeprecationWarning)
+    
+

@@ -2,7 +2,16 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using Plasma.Sdk.V1.Changes;
+using Plasma.Sdk.V1.ImportJobs;
+using Plasma.Sdk.V1.OperationStarts;
+using Plasma.Sdk.V1.Operations;
+using Plasma.Sdk.V1.Parts;
 using Plasma.Sdk.V1.Ping;
+using Plasma.Sdk.V1.Revisions;
+using Plasma.Sdk.V1.Sessions;
+using Plasma.Sdk.V1.WorkInstructions;
+using Plasma.Sdk.V1.WorkOrders;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -15,10 +24,55 @@ namespace Plasma.Sdk.V1
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class V1RequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The changes property</summary>
+        public global::Plasma.Sdk.V1.Changes.ChangesRequestBuilder Changes
+        {
+            get => new global::Plasma.Sdk.V1.Changes.ChangesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The importJobs property</summary>
+        public global::Plasma.Sdk.V1.ImportJobs.ImportJobsRequestBuilder ImportJobs
+        {
+            get => new global::Plasma.Sdk.V1.ImportJobs.ImportJobsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The operations property</summary>
+        public global::Plasma.Sdk.V1.Operations.OperationsRequestBuilder Operations
+        {
+            get => new global::Plasma.Sdk.V1.Operations.OperationsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The operationStarts property</summary>
+        public global::Plasma.Sdk.V1.OperationStarts.OperationStartsRequestBuilder OperationStarts
+        {
+            get => new global::Plasma.Sdk.V1.OperationStarts.OperationStartsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The parts property</summary>
+        public global::Plasma.Sdk.V1.Parts.PartsRequestBuilder Parts
+        {
+            get => new global::Plasma.Sdk.V1.Parts.PartsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The ping property</summary>
         public global::Plasma.Sdk.V1.Ping.PingRequestBuilder Ping
         {
             get => new global::Plasma.Sdk.V1.Ping.PingRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The revisions property</summary>
+        public global::Plasma.Sdk.V1.Revisions.RevisionsRequestBuilder Revisions
+        {
+            get => new global::Plasma.Sdk.V1.Revisions.RevisionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The sessions property</summary>
+        public global::Plasma.Sdk.V1.Sessions.SessionsRequestBuilder Sessions
+        {
+            get => new global::Plasma.Sdk.V1.Sessions.SessionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The workInstructions property</summary>
+        public global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsRequestBuilder WorkInstructions
+        {
+            get => new global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The workOrders property</summary>
+        public global::Plasma.Sdk.V1.WorkOrders.WorkOrdersRequestBuilder WorkOrders
+        {
+            get => new global::Plasma.Sdk.V1.WorkOrders.WorkOrdersRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::Plasma.Sdk.V1.V1RequestBuilder"/> and sets the default values.
