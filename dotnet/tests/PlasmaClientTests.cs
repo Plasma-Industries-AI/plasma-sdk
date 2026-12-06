@@ -325,6 +325,31 @@ public sealed class PlasmaClientTests
         Assert.Equal(new PlasmaComponentPosition(3, componentId, "archived"), Assert.Single(error.Positions));
     }
 
+    [Theory]
+    [InlineData(502, "", null, "HTTP 502")]
+    [InlineData(400, """{"error":"Request failed"}""", null, "Request failed")]
+    [InlineData(400, """{"error":"Request failed","code":"http_error"}""", "http_error", "Request failed")]
+    public async Task Response_errors_only_use_explicit_codes(int status, string body, string? code, string message)
+    {
+        await using var server = await StubServer.StartAsync(context =>
+        {
+            if (context.Request.Path == "/oauth/token")
+                return StubServer.TokenAsync(context);
+            context.Response.StatusCode = status;
+            context.Response.Headers["X-Request-Id"] = "proxy-id";
+            context.Response.ContentType = "application/json";
+            return context.Response.WriteAsync(body);
+        });
+        using var client = new Client(server.Url, server.Url, Credentials(), maxAttempts: 1);
+
+        var error = await Assert.ThrowsAsync<PlasmaApiException>(() => client.Api.V1.Parts.GetAsPartsGetResponseAsync());
+
+        Assert.Equal(code, error.Code);
+        Assert.Equal(message, error.Message);
+        Assert.Equal(status, error.Status);
+        Assert.Equal("proxy-id", error.RequestId);
+    }
+
     [Fact]
     public async Task A_part_update_retains_the_etag_from_its_own_read()
     {
@@ -391,7 +416,8 @@ public sealed class PlasmaClientTests
         Assert.Equal(0, tokenRequests);
         var error = await Assert.ThrowsAsync<PlasmaApiException>(() => client.Api.V1.Parts.GetAsPartsGetResponseAsync());
         Assert.Equal((int)HttpStatusCode.Found, error.Status);
-        Assert.Equal("http_error", error.Code);
+        Assert.Null(error.Code);
+        Assert.Equal("HTTP 302", error.Message);
         Assert.Equal("proxy-id", error.RequestId);
         Assert.Equal(1, tokenRequests);
         Assert.Equal(0, foreignHits);
