@@ -356,11 +356,10 @@ it("defaults to four attempts and honors Retry-After on service errors", async (
   const baseUrl = await serve((request, response) => {
     if (request.url === "/oauth/token") return json(response, 200, { access_token: "access", token_type: "Bearer", expires_in: 60 });
     requests += 1;
-    if (requests <= 3) return json(response, 503, {}, { "Retry-After": "2" });
-    json(response, 200, { data: [], next_cursor: null, has_more: false });
+    json(response, 503, {}, { "Retry-After": "2" });
   });
   const client = new PlasmaClient({ baseUrl, auth: serviceAuth() });
-  await expect(client.v1.parts.get()).resolves.toMatchObject({ hasMore: false });
+  await expect(client.v1.parts.get()).rejects.toMatchObject({ status: 503 });
   expect(vi.mocked(wait).mock.calls.map(([delay]) => delay)).toEqual([2_000, 2_000, 2_000]);
   expect(requests).toBe(4);
 });
