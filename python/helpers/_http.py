@@ -38,13 +38,16 @@ class _ApiAuth(httpx.Auth):
             await request.aread()
 
         for attempt in range(1, self._max_attempts + 1):
-            request.headers["Authorization"] = f"Bearer {await self._tokens.access_token()}"
+            access = await self._tokens.access_token()
+            request.headers["Authorization"] = f"Bearer {access}"
             response = yield request
             if attempt == self._max_attempts or not await _is_retryable(response):
                 break
             await response.aread()
             await sleep(_retry_delay(response.headers.get("Retry-After"), attempt))
 
+        if response.status_code == 401:
+            self._tokens.invalidate(access)
         if response.is_error:
             await response.aread()
             raise PlasmaApiError._from_response(response)

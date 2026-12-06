@@ -33,4 +33,4 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/sdk-python"
           "$RUNNER_TEMP/sdk-python/bin/python" -m pip install -r python/helpers/requirements.txt pytest==9.2.0
-          "$RUNNER_TEMP/sdk-python/bin/python" -B -m pytest tests/python_helpers
+          "$RUNNER_TEMP/sdk-python/bin/python" -B -m pytest python/tests

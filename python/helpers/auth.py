@@ -1,6 +1,6 @@
 from asyncio import Lock, sleep
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from time import monotonic
 from typing import Any
 
@@ -104,6 +104,10 @@ class _TokenSession:
                 self._token = await self._renew(refresh)
             return self._token.access
 
+    def invalidate(self, access: str) -> None:
+        if self._token is not None and self._token.access == access:
+            self._token = replace(self._token, renew_at=float("-inf"))
+
     async def _renew(self, refresh: str | None) -> _Token:
         try:
             issued = await self._provider._issue(self._http, refresh)
@@ -111,11 +115,12 @@ class _TokenSession:
             if refresh is None or error.code != "invalid_grant":
                 raise
             self._token = None
+            refresh = None
             issued = await self._provider._issue(self._http, None)
         lifetime = _positive_seconds(issued, "expires_in")
         return _Token(
             access=_required_string(issued, "access_token"),
-            refresh=_string(issued.get("refresh_token")),
+            refresh=_string(issued.get("refresh_token")) or refresh,
             renew_at=monotonic() + lifetime - min(30, lifetime / 10),
         )
 

@@ -5,7 +5,7 @@ From the SDK checkout root, install the runtime dependencies with
 
 Set `PLASMA_API_URL`, `PLASMA_TOKEN_ISSUER`, `PLASMA_CLIENT_ID`, and
 `PLASMA_CLIENT_SECRET` for a service principal with parts read and write
-access and an active source system. Use an unused external ID for the first upsert.
+access and an active source system. Use HTTPS except for loopback testing. Choose an unused external ID for the first upsert.
 
 ```python
 import asyncio

@@ -142,4 +142,6 @@ def _base_url(value: str) -> httpx.URL:
     url = httpx.URL(value)
     if url.scheme not in {"http", "https"} or not url.host or url.userinfo or url.query or url.fragment:
         raise ValueError("Expected an absolute HTTP(S) URL without credentials, query, or fragment")
+    if url.scheme == "http" and url.host not in {"localhost", "127.0.0.1", "::1"}:
+        raise ValueError("The URL must use HTTPS unless the host is loopback")
     return url
