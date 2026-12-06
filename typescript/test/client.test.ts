@@ -86,7 +86,7 @@ it("uses the configured issuer, coalesces token acquisitions, and traverses part
 
 it("carries the exact ETag into an upsert and keeps the same key and body through supported retries", async () => {
   const etag = '"2026-12-02T13:25:00.123456Z"';
-  const writes: [string | undefined, string | undefined, string][] = [];
+  const writes: [string | undefined, string | string[] | undefined, string][] = [];
   const createHeaders: (string | undefined)[] = [];
   const baseUrl = await serve((request, response, body) => {
     if (request.url === "/oauth/token") return json(response, 200, { access_token: "access", token_type: "Bearer", expires_in: 60 });
