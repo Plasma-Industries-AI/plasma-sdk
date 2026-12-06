@@ -8,6 +8,18 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = "x-plasma-error-codes"
 
 
+def display_status(entry, code):
+    status_class = entry.get("status_class")
+    if "status_class" in entry and status_class not in ("4xx", "5xx"):
+        raise ValueError(f"Invalid status_class for {code}: {status_class!r}")
+    if "status" not in entry and status_class is not None:
+        return status_class
+    status = entry.get("status")
+    if type(status) is not int or not 400 <= status < 600:
+        raise ValueError(f"Invalid status for {code}: {status!r}")
+    return str(status)
+
+
 def render_reference(spec):
     catalog = spec.get("components", {}).get(CATALOG)
     if not isinstance(catalog, list) or not catalog:
@@ -17,13 +29,12 @@ def render_reference(spec):
     for entry in catalog:
         if not isinstance(entry, dict):
             raise ValueError("Expected an object in the error catalog")
-        code, status, message = (entry.get(field) for field in ("code", "status", "message"))
+        code, message = entry.get("code"), entry.get("message")
         if not isinstance(code, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", code):
             raise ValueError(f"Invalid error code {code!r}")
         if code in rows:
             raise ValueError(f"Duplicate error code {code}")
-        if status != "4xx" and not (type(status) is int and 400 <= status < 600):
-            raise ValueError(f"Invalid status for {code}: {status!r}")
+        status = display_status(entry, code)
         if not isinstance(message, str) or not message.strip() or message.splitlines() != [message]:
             raise ValueError(f"Expected a single-line message for {code}")
         escaped_message = message.replace("\\", "\\\\").replace("|", r"\|")
@@ -33,6 +44,11 @@ def render_reference(spec):
         "# Public API v1 error codes",
         "",
         "Generated from the [v1 OpenAPI spec](../spec/openapi.v1.json).",
+        "",
+        "When a response has no Plasma error envelope, such as a redirect or a gateway HTML page, "
+        "the SDK error code is empty. Python uses `None`, TypeScript uses `undefined`, "
+        "and .NET uses `null` in SDK versions that include the envelope handling update. "
+        "Use the HTTP status to handle these responses.",
         "",
         "| Code | HTTP status | Message |",
         "| --- | --- | --- |",

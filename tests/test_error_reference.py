@@ -25,7 +25,7 @@ class ErrorReferenceTest(unittest.TestCase):
     def test_check_rejects_an_omitted_catalog_entry(self):
         self.spec.write_text(json.dumps({"components": {"x-plasma-error-codes": [
             {"code": "rate_limited", "status": 429, "message": "Rate limit exceeded"},
-            {"code": "http_error", "status": "4xx", "message": "Request failed"},
+            {"code": "http_error", "status_class": "4xx", "message": "Request failed"},
         ]}}))
         generated = self.run_generator()
         self.assertEqual(generated.returncode, 0, generated.stderr)
@@ -45,3 +45,11 @@ class ErrorReferenceTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("components.x-plasma-error-codes", result.stderr)
         self.assertFalse(self.reference.exists())
+
+    def test_rejects_a_status_class_in_the_integer_field(self):
+        self.spec.write_text(json.dumps({"components": {"x-plasma-error-codes": [
+            {"code": "http_error", "status": "4xx", "message": "Request failed"},
+        ]}}))
+        result = self.run_generator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid status for http_error", result.stderr)
