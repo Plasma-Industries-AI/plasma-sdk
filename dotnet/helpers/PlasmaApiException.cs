@@ -37,11 +37,11 @@ public sealed class PlasmaApiException : Exception
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
             var body = document.RootElement;
             var error = body.String("error");
-            var code = body.String("code");
+            var code = body.NonEmptyString("code");
             var violations = body.Array("violations").Select(ParseViolation).OfType<PlasmaViolation>();
             var positions = body.Array("positions").Select(ParsePosition).OfType<PlasmaComponentPosition>();
             return new PlasmaApiException(response.StatusCode, code ?? (isOAuthResponse ? error : null),
-                body.String("request_id") ?? requestId,
+                body.NonEmptyString("request_id") ?? requestId,
                 body.String("error_description") ?? error ?? message, Array.AsReadOnly(violations.ToArray()),
                 Array.AsReadOnly(positions.ToArray()));
         }
@@ -70,6 +70,9 @@ internal static class JsonFields
     internal static string? String(this JsonElement body, string name) =>
         body.ValueKind == JsonValueKind.Object && body.TryGetProperty(name, out var value) &&
         value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    internal static string? NonEmptyString(this JsonElement body, string name) =>
+        body.String(name) is { Length: > 0 } value ? value : null;
 
     internal static int? Integer(this JsonElement body, string name) =>
         body.ValueKind == JsonValueKind.Object && body.TryGetProperty(name, out var value) &&
