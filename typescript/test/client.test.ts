@@ -407,3 +407,55 @@ it("reports terminal device authorization errors after exactly one poll", async 
   await expect(client.v1.parts.get()).rejects.toMatchObject({ status: 400, code: "access_denied" });
   expect(polls).toBe(1);
 });
+
+async function tokenRotationFixture(onParts: (response: ServerResponse, authorization: string | undefined) => void) {
+  let tokenCalls = 0;
+  const seen: (string | undefined)[] = [];
+  const baseUrl = await serve((request, response) => {
+    if (request.url === "/oauth/token") {
+      tokenCalls += 1;
+      return json(response, 200, { access_token: `token-${tokenCalls}`, token_type: "Bearer", expires_in: 60 });
+    }
+    const authorization = request.headers.authorization;
+    seen.push(authorization);
+    onParts(response, authorization);
+  });
+  return {
+    client: new PlasmaClient({ baseUrl, auth: serviceAuth() }),
+    seen,
+    get tokenCalls() { return tokenCalls; },
+  };
+}
+
+it("invalidates a rejected access token for the next call without retrying the 401", async () => {
+  const fixture = await tokenRotationFixture((response, authorization) => {
+    if (authorization === "Bearer token-1") {
+      return json(response, 401, { code: "invalid_token", error: "Revoked token" });
+    }
+    json(response, 200, { data: [], next_cursor: null, has_more: false });
+  });
+  await expect(fixture.client.v1.parts.get()).rejects.toMatchObject({ status: 401, code: "invalid_token" });
+  expect(fixture.seen).toEqual(["Bearer token-1"]);
+  expect(fixture.tokenCalls).toBe(1);
+  await expect(fixture.client.v1.parts.get()).resolves.toMatchObject({ hasMore: false });
+  expect(fixture.seen).toEqual(["Bearer token-1", "Bearer token-2"]);
+  expect(fixture.tokenCalls).toBe(2);
+});
+
+it("keeps a newer access token when a concurrent request returns a late 401 for its predecessor", async () => {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(fixtureTime);
+  const firstRequest = Promise.withResolvers<ServerResponse>();
+  const fixture = await tokenRotationFixture((response, authorization) => {
+    if (authorization === "Bearer token-1") return firstRequest.resolve(response);
+    json(response, 200, { data: [], next_cursor: null, has_more: false });
+  });
+  const rejected = expect(fixture.client.v1.parts.get()).rejects.toMatchObject({ status: 401 });
+  const pendingResponse = await firstRequest.promise;
+  clock.mockReturnValue(fixtureTime + 61_000);
+  await expect(fixture.client.v1.parts.get()).resolves.toMatchObject({ hasMore: false });
+  json(pendingResponse, 401, { code: "invalid_token" });
+  await rejected;
+  await expect(fixture.client.v1.parts.get()).resolves.toMatchObject({ hasMore: false });
+  expect(fixture.tokenCalls).toBe(2);
+  expect(fixture.seen).toEqual(["Bearer token-1", "Bearer token-2", "Bearer token-2"]);
+});
