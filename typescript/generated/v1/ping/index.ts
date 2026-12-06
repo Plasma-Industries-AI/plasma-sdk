@@ -7,6 +7,33 @@ import { type ApiError, type BaseRequestBuilder, type Guid, type Parsable, type 
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {Ping429Error_positions}
+ */
+// @ts-ignore
+export function createPing429Error_positionsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPing429Error_positions;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {Ping429Error_violations}
+ */
+// @ts-ignore
+export function createPing429Error_violationsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPing429Error_violations;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {Ping429Error}
+ */
+// @ts-ignore
+export function createPing429ErrorFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPing429Error;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {Ping4XXError_positions}
  */
 // @ts-ignore
@@ -66,6 +93,47 @@ export function createPing5XXErrorFromDiscriminatorValue(parseNode: ParseNode | 
 // @ts-ignore
 export function createPingGetResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoPingGetResponse;
+}
+/**
+ * The deserialization information for the current model
+ * @param Ping429Error The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPing429Error(ping429Error: Partial<Ping429Error> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "code": n => { ping429Error.code = n.getStringValue(); },
+        "error": n => { ping429Error.errorEscaped = n.getStringValue(); },
+        "positions": n => { ping429Error.positions = n.getCollectionOfObjectValues<Ping429Error_positions>(createPing429Error_positionsFromDiscriminatorValue); },
+        "request_id": n => { ping429Error.requestId = n.getStringValue(); },
+        "violations": n => { ping429Error.violations = n.getCollectionOfObjectValues<Ping429Error_violations>(createPing429Error_violationsFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param Ping429Error_positions The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPing429Error_positions(ping429Error_positions: Partial<Ping429Error_positions> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "component_part_id": n => { ping429Error_positions.componentPartId = n.getGuidValue(); },
+        "position": n => { ping429Error_positions.position = n.getNumberValue(); },
+        "reason": n => { ping429Error_positions.reason = n.getEnumValue<Ping429Error_positions_reason>(Ping429Error_positions_reasonObject); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param Ping429Error_violations The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPing429Error_violations(ping429Error_violations: Partial<Ping429Error_violations> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "code": n => { ping429Error_violations.code = n.getStringValue(); },
+        "message": n => { ping429Error_violations.message = n.getStringValue(); },
+        "path": n => { ping429Error_violations.path = n.getStringValue(); },
+    }
 }
 /**
  * The deserialization information for the current model
@@ -160,6 +228,57 @@ export function deserializeIntoPingGetResponse(pingGetResponse: Partial<PingGetR
         "org_id": n => { pingGetResponse.orgId = n.getGuidValue(); },
         "scopes": n => { pingGetResponse.scopes = n.getCollectionOfPrimitiveValues<string>("string"); },
     }
+}
+export interface Ping429Error extends ApiError, Parsable {
+    /**
+     * Stable error code. Invalid external actor headers return invalid_external_actor.
+     */
+    code?: string | null;
+    /**
+     * The error property
+     */
+    errorEscaped?: string | null;
+    /**
+     * Present only with invalid_component: every BOM line whose component is not usable, by position.
+     */
+    positions?: Ping429Error_positions[] | null;
+    /**
+     * The request_id property
+     */
+    requestId?: string | null;
+    /**
+     * The violations property
+     */
+    violations?: Ping429Error_violations[] | null;
+}
+export interface Ping429Error_positions extends Parsable {
+    /**
+     * The component_part_id property
+     */
+    componentPartId?: Guid | null;
+    /**
+     * The position property
+     */
+    position?: number | null;
+    /**
+     * missing_or_cross_org: no such part in this organization; archived: the part is archived; self: the revision's own part.
+     */
+    reason?: Ping429Error_positions_reason | null;
+}
+export type Ping429Error_positions_reason = (typeof Ping429Error_positions_reasonObject)[keyof typeof Ping429Error_positions_reasonObject];
+export interface Ping429Error_violations extends Parsable {
+    /**
+     * The code property
+     */
+    code?: string | null;
+    /**
+     * The message property
+     */
+    message?: string | null;
+    /**
+     * The path property
+     */
+    path?: string | null;
 }
 export interface Ping4XXError extends ApiError, Parsable {
     /**
@@ -281,6 +400,7 @@ export interface PingRequestBuilder extends BaseRequestBuilder<PingRequestBuilde
      * Check public API authentication
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<PingGetResponse>}
+     * @throws {Ping429Error} error when the service returns a 429 status code
      * @throws {Ping4XXError} error when the service returns a 4XX status code
      * @throws {Ping5XXError} error when the service returns a 5XX status code
      */
@@ -291,6 +411,47 @@ export interface PingRequestBuilder extends BaseRequestBuilder<PingRequestBuilde
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param Ping429Error The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePing429Error(writer: SerializationWriter, ping429Error: Partial<Ping429Error> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!ping429Error || isSerializingDerivedType) { return; }
+    writer.writeStringValue("code", ping429Error.code);
+    writer.writeStringValue("error", ping429Error.errorEscaped);
+    writer.writeCollectionOfObjectValues<Ping429Error_positions>("positions", ping429Error.positions, serializePing429Error_positions);
+    writer.writeStringValue("request_id", ping429Error.requestId);
+    writer.writeCollectionOfObjectValues<Ping429Error_violations>("violations", ping429Error.violations, serializePing429Error_violations);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param Ping429Error_positions The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePing429Error_positions(writer: SerializationWriter, ping429Error_positions: Partial<Ping429Error_positions> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!ping429Error_positions || isSerializingDerivedType) { return; }
+    writer.writeGuidValue("component_part_id", ping429Error_positions.componentPartId);
+    writer.writeNumberValue("position", ping429Error_positions.position);
+    writer.writeEnumValue<Ping429Error_positions_reason>("reason", ping429Error_positions.reason);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param Ping429Error_violations The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePing429Error_violations(writer: SerializationWriter, ping429Error_violations: Partial<Ping429Error_violations> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!ping429Error_violations || isSerializingDerivedType) { return; }
+    writer.writeStringValue("code", ping429Error_violations.code);
+    writer.writeStringValue("message", ping429Error_violations.message);
+    writer.writeStringValue("path", ping429Error_violations.path);
 }
 /**
  * Serializes information the current object
@@ -393,6 +554,14 @@ export const PingRequestBuilderUriTemplate = "{+baseurl}/v1/ping";
 /**
  * missing_or_cross_org: no such part in this organization; archived: the part is archived; self: the revision's own part.
  */
+export const Ping429Error_positions_reasonObject = {
+    Missing_or_cross_org: "missing_or_cross_org",
+    Archived: "archived",
+    Self: "self",
+} as const;
+/**
+ * missing_or_cross_org: no such part in this organization; archived: the part is archived; self: the revision's own part.
+ */
 export const Ping4XXError_positions_reasonObject = {
     Missing_or_cross_org: "missing_or_cross_org",
     Archived: "archived",
@@ -414,6 +583,7 @@ export const PingRequestBuilderRequestsMetadata: RequestsMetadata = {
         uriTemplate: PingRequestBuilderUriTemplate,
         responseBodyContentType: "application/json",
         errorMappings: {
+            429: createPing429ErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
             _4XX: createPing4XXErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
             _5XX: createPing5XXErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
         },

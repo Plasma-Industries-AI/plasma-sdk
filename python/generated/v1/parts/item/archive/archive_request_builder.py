@@ -1,0 +1,102 @@
+from __future__ import annotations
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from kiota_abstractions.base_request_builder import BaseRequestBuilder
+from kiota_abstractions.base_request_configuration import RequestConfiguration
+from kiota_abstractions.default_query_parameters import QueryParameters
+from kiota_abstractions.get_path_parameters import get_path_parameters
+from kiota_abstractions.method import Method
+from kiota_abstractions.request_adapter import RequestAdapter
+from kiota_abstractions.request_information import RequestInformation
+from kiota_abstractions.request_option import RequestOption
+from kiota_abstractions.serialization import Parsable, ParsableFactory
+from typing import Any, Optional, TYPE_CHECKING, Union
+from warnings import warn
+
+if TYPE_CHECKING:
+    from .archive400_error import Archive400Error
+    from .archive404_error import Archive404Error
+    from .archive409_error import Archive409Error
+    from .archive412_error import Archive412Error
+    from .archive428_error import Archive428Error
+    from .archive429_error import Archive429Error
+    from .archive4_x_x_error import Archive4XXError
+    from .archive5_x_x_error import Archive5XXError
+    from .archive_post_response import ArchivePostResponse
+
+class ArchiveRequestBuilder(BaseRequestBuilder):
+    """
+    Builds and executes requests for operations under /v1/parts/{id}/archive
+    """
+    def __init__(self,request_adapter: RequestAdapter, path_parameters: Union[str, dict[str, Any]]) -> None:
+        """
+        Instantiates a new ArchiveRequestBuilder and sets the default values.
+        param path_parameters: The raw url or the url-template parameters for the request.
+        param request_adapter: The request adapter to use to execute the requests.
+        Returns: None
+        """
+        super().__init__(request_adapter, "{+baseurl}/v1/parts/{id}/archive", path_parameters)
+    
+    async def post(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[ArchivePostResponse]:
+        """
+        Requires parts:write and permission to edit the owning record. Send no body.
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: Optional[ArchivePostResponse]
+        """
+        request_info = self.to_post_request_information(
+            request_configuration
+        )
+        from .archive400_error import Archive400Error
+        from .archive404_error import Archive404Error
+        from .archive409_error import Archive409Error
+        from .archive412_error import Archive412Error
+        from .archive428_error import Archive428Error
+        from .archive429_error import Archive429Error
+        from .archive4_x_x_error import Archive4XXError
+        from .archive5_x_x_error import Archive5XXError
+
+        error_mapping: dict[str, type[ParsableFactory]] = {
+            "400": Archive400Error,
+            "404": Archive404Error,
+            "409": Archive409Error,
+            "412": Archive412Error,
+            "428": Archive428Error,
+            "429": Archive429Error,
+            "4XX": Archive4XXError,
+            "5XX": Archive5XXError,
+        }
+        if not self.request_adapter:
+            raise Exception("Http core is null") 
+        from .archive_post_response import ArchivePostResponse
+
+        return await self.request_adapter.send_async(request_info, ArchivePostResponse, error_mapping)
+    
+    def to_post_request_information(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
+        """
+        Requires parts:write and permission to edit the owning record. Send no body.
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: RequestInformation
+        """
+        request_info = RequestInformation(Method.POST, self.url_template, self.path_parameters)
+        request_info.configure(request_configuration)
+        request_info.headers.try_add("Accept", "application/json")
+        return request_info
+    
+    def with_url(self,raw_url: str) -> ArchiveRequestBuilder:
+        """
+        Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
+        param raw_url: The raw URL to use for the request builder.
+        Returns: ArchiveRequestBuilder
+        """
+        if raw_url is None:
+            raise TypeError("raw_url cannot be null.")
+        return ArchiveRequestBuilder(self.request_adapter, raw_url)
+    
+    @dataclass
+    class ArchiveRequestBuilderPostRequestConfiguration(RequestConfiguration[QueryParameters]):
+        """
+        Configuration for the request such as headers, query parameters, and middleware options.
+        """
+        warn("This class is deprecated. Please use the generic RequestConfiguration class generated by the generator.", DeprecationWarning)
+    
+
