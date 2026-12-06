@@ -36,3 +36,12 @@ jobs:
           "$RUNNER_TEMP/sdk-python/bin/python" -B -m pytest python/tests
       - name: .NET SDK tests
         run: dotnet test dotnet/tests/Plasma.Sdk.Tests.csproj --configuration Release
+      - name: TypeScript SDK suite
+        working-directory: typescript
+        run: |
+          source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+          nvm install 24.15.0
+          npm ci
+          npm run build
+          npm run typecheck
+          npm test
