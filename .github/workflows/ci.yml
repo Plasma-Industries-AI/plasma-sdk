@@ -29,3 +29,8 @@ jobs:
           persist-credentials: false
       - run: bash generators/install-kiota.sh
       - run: python3 -m unittest discover -s tests -v
+      - name: Test Python helpers
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sdk-python"
+          "$RUNNER_TEMP/sdk-python/bin/python" -m pip install -r python/helpers/requirements.txt pytest==9.2.0
+          "$RUNNER_TEMP/sdk-python/bin/python" -B -m pytest tests/python_helpers
