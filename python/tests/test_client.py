@@ -2,6 +2,7 @@ import asyncio
 import json
 from collections import deque
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
@@ -14,6 +15,7 @@ from python.generated.v1.changes.changes_request_builder import ChangesRequestBu
 from python.generated.v1.parts.by_external_id.by_external_id_put_request_body import (
     ByExternalIdPutRequestBody,
 )
+from python.generated.v1.parts.parts_request_builder import PartsRequestBuilder
 from python.helpers import ClientCredentials, DeviceGrant, PlasmaApiError, PlasmaClient, paginate
 from python.helpers import _http, auth
 
@@ -116,6 +118,13 @@ def clock(monkeypatch):
             self.now += delay
 
     clock = Clock()
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2030, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=clock.now)
+
+    monkeypatch.setattr(_http, "datetime", FixedDateTime)
     monkeypatch.setattr(auth, "monotonic", lambda: clock.now)
     monkeypatch.setattr(auth, "sleep", clock.sleep)
     monkeypatch.setattr(_http, "sleep", clock.sleep)
@@ -151,7 +160,10 @@ def test_generated_quickstart_lists_all_parts_and_upserts(stub_factory):
 
     async def run():
         async with PlasmaClient(api.url + "/api", issuer.url + "/issuer", credentials()) as client:
-            parts = [record.name async for record in client.iter_parts()]
+            query = PartsRequestBuilder.PartsRequestBuilderGetQueryParameters(
+                part_number="B-01", limit=1
+            )
+            parts = [record.name async for record in client.iter_parts(query)]
             created = await client.upsert_part("MES /+# é", ByExternalIdPutRequestBody(name="Bracket"))
         assert parts == ["Bracket", "Frame"]
         assert created.value.name == "Bracket"
@@ -168,9 +180,11 @@ def test_generated_quickstart_lists_all_parts_and_upserts(stub_factory):
         "scope": ["parts:read parts:write"],
     }
     first, empty, last, write = api.requests
-    assert first.target == "/api/v1/parts"
-    assert empty.query == {"cursor": ["opaque +/="]}
-    assert last.query == {"cursor": ["final"]}
+    filters = {"part_number": ["B-01"], "limit": ["1"]}
+    assert urlsplit(first.target).path == "/api/v1/parts"
+    assert first.query == filters
+    assert empty.query == {**filters, "cursor": ["opaque +/="]}
+    assert last.query == {**filters, "cursor": ["final"]}
     assert all(request.headers["authorization"] == "Bearer access-1" for request in api.requests)
     assert "idempotency-key" not in first.headers
     assert write.method == "PUT"
@@ -216,25 +230,35 @@ def test_client_credentials_cache_reacquires_expiring_token(stub, clock):
     assert stub.requests[3].headers["authorization"] == "Bearer access-2"
 
 
-def test_device_polls_and_rotates_the_refresh_token_across_concurrent_requests(stub, clock):
+def device_authorization():
+    return Reply(payload={
+        "device_code": "device",
+        "user_code": "TEST-CODE",
+        "verification_uri": "https://login.example.test/device",
+        "verification_uri_complete": "https://login.example.test/device?code=TEST-CODE",
+        "expires_in": 80,
+        "interval": 2,
+    })
+
+
+@pytest.mark.parametrize("rotated_refresh", [None, "refresh-2"])
+def test_device_polls_and_rotates_the_refresh_token_across_concurrent_requests(stub, clock, rotated_refresh):
     stub.enqueue(
-        Reply(payload={
-            "device_code": "device",
-            "user_code": "TEST-CODE",
-            "verification_uri": "https://login.example.test/device",
-            "verification_uri_complete": "https://login.example.test/device?code=TEST-CODE",
-            "expires_in": 80,
-            "interval": 2,
-        }),
+        device_authorization(),
         Reply(400, {"error": "authorization_pending"}),
         Reply(400, {"error": "slow_down"}),
         token(refresh="refresh-1"),
         Reply(payload={}),
-        token("access-2", "refresh-2"),
+        token("access-2", rotated_refresh),
         Reply(payload={}),
         Reply(payload={}),
         token("access-3", "refresh-3"),
         Reply(payload={}),
+        Reply(400, {"error": "invalid_grant"}),
+        device_authorization(),
+        token("access-4", "refresh-4"),
+        Reply(payload={}),
+        Reply(503, {"error": "temporarily_unavailable"}),
     )
     prompts = []
 
@@ -243,30 +267,36 @@ def test_device_polls_and_rotates_the_refresh_token_across_concurrent_requests(s
             await client.v1.ping.get()
             clock.now += 60
             await asyncio.gather(client.v1.ping.get(), client.v1.ping.get())
+            for _ in range(2):
+                clock.now += 60
+                await client.v1.ping.get()
             clock.now += 60
-            await client.v1.ping.get()
+            with pytest.raises(PlasmaApiError) as caught:
+                await client.v1.ping.get()
+            assert caught.value.code == "temporarily_unavailable"
 
     asyncio.run(run())
 
-    prompt, = prompts
+    prompt, renewed_prompt = prompts
+    assert prompt == renewed_prompt
     assert prompt.user_code == "TEST-CODE"
     assert prompt.verification_uri == "https://login.example.test/device"
     assert prompt.verification_uri_complete.endswith("?code=TEST-CODE")
-    assert clock.delays == [2, 2, 7]
-    start, *exchange = [request for request in stub.requests if request.method == "POST"]
-    assert start.target == "/oauth/device_authorization"
-    assert start.form == {"client_id": ["public"]}
-    assert [request.form for request in exchange[:3]] == [{
+    assert clock.delays == [2, 2, 7, 2]
+    starts = [request for request in stub.requests if request.target == "/oauth/device_authorization"]
+    assert [request.form for request in starts] == [{"client_id": ["public"]}] * 2
+    exchanges = [request.form for request in stub.requests if request.target == "/oauth/token"]
+    assert [form for form in exchanges if "device_code" in form] == [{
         "grant_type": ["urn:ietf:params:oauth:grant-type:device_code"],
         "client_id": ["public"],
         "device_code": ["device"],
-    }] * 3
-    assert [request.form for request in exchange[3:]] == [
+    }] * 4
+    assert [form for form in exchanges if "refresh_token" in form] == [
         {"grant_type": ["refresh_token"], "client_id": ["public"], "refresh_token": [refresh]}
-        for refresh in ["refresh-1", "refresh-2"]
+        for refresh in ["refresh-1", rotated_refresh or "refresh-1", "refresh-3", "refresh-4"]
     ]
     assert [request.headers["authorization"] for request in stub.requests if request.method == "GET"] == [
-        "Bearer access-1", "Bearer access-2", "Bearer access-2", "Bearer access-3"
+        "Bearer access-1", "Bearer access-2", "Bearer access-2", "Bearer access-3", "Bearer access-4"
     ]
 
 
@@ -295,11 +325,17 @@ def test_device_poll_stops_at_expiry_without_sending_another_request(stub, clock
 
 
 @pytest.mark.parametrize("supplied_key", [None, "caller-request-1"])
-def test_retries_replay_one_key_and_body_for_all_retryable_statuses(stub, clock, supplied_key):
+@pytest.mark.parametrize(("retry_date", "date_delay"), [
+    ("Sat, 01 Jan 2000 00:00:00 GMT", 0.0),
+    ("Tue, 01 Jan 2030 00:00:09 GMT", 7.0),
+])
+def test_retries_replay_one_key_and_body_for_all_retryable_statuses(
+    stub, clock, supplied_key, retry_date, date_delay
+):
     stub.enqueue(
         token(),
         Reply(429, {"code": "rate_limited"}, {"Retry-After": "2"}),
-        Reply(503, {"code": "service_unavailable"}, {"Retry-After": "Sat, 01 Jan 2000 00:00:00 GMT"}),
+        Reply(503, {"code": "service_unavailable"}, {"Retry-After": retry_date}),
         Reply(409, {"code": "revision_busy"}),
         Reply(201, part()),
         Reply(201, part()),
@@ -322,7 +358,7 @@ def test_retries_replay_one_key_and_body_for_all_retryable_statuses(stub, clock,
     assert [write.headers["idempotency-key"] for write in writes[:4]] == [first_key] * 4
     assert [write.body for write in writes[:4]] == [writes[0].body] * 4
     assert writes[4].headers["idempotency-key"] != first_key
-    assert clock.delays == [2.0, 0.0, 0.5]
+    assert clock.delays == [2.0, date_delay, 0.5]
 
 
 @pytest.mark.parametrize(("status", "code"), [
@@ -410,3 +446,29 @@ def test_off_origin_raw_url_never_receives_a_token(stub_factory):
 
     asyncio.run(run())
     assert api.requests == other.requests == []
+
+
+def test_unauthorized_invalidates_token_without_retrying_the_call(stub):
+    stub.enqueue(token(), Reply(401, {"code": "unauthorized"}), token("access-2"), Reply(payload={}))
+
+    async def run():
+        async with PlasmaClient(stub.url, stub.url, credentials()) as client:
+            with pytest.raises(PlasmaApiError) as caught:
+                await client.v1.ping.get()
+            assert caught.value.status == 401
+            await client.v1.ping.get()
+
+    asyncio.run(run())
+
+    assert [request.target for request in stub.requests] == ["/oauth/token", "/v1/ping"] * 2
+    assert stub.requests[1].headers["authorization"] == "Bearer access-1"
+    assert stub.requests[3].headers["authorization"] == "Bearer access-2"
+
+
+@pytest.mark.parametrize("urls", [
+    ("http://api.example.test", "https://issuer.example.test"),
+    ("https://api.example.test", "http://issuer.example.test"),
+])
+def test_only_loopback_accepts_cleartext(urls):
+    with pytest.raises(ValueError, match="HTTPS"):
+        PlasmaClient(*urls, credentials())
