@@ -9,12 +9,12 @@ public sealed record PlasmaComponentPosition(int Position, Guid ComponentPartId,
 public sealed class PlasmaApiException : Exception
 {
     public int Status { get; }
-    public string Code { get; }
+    public string? Code { get; }
     public string? RequestId { get; }
     public IReadOnlyList<PlasmaViolation> Violations { get; }
     public IReadOnlyList<PlasmaComponentPosition> Positions { get; }
 
-    internal PlasmaApiException(HttpStatusCode status, string code, string? requestId,
+    internal PlasmaApiException(HttpStatusCode status, string? code, string? requestId,
         string message, IReadOnlyList<PlasmaViolation>? violations = null,
         IReadOnlyList<PlasmaComponentPosition>? positions = null) : base(message)
     {
@@ -26,7 +26,7 @@ public sealed class PlasmaApiException : Exception
     }
 
     internal static async Task<PlasmaApiException> ReadAsync(HttpResponseMessage response,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool isOAuthResponse = false)
     {
         var requestId = response.Headers.TryGetValues("X-Request-Id", out var values)
             ? values.FirstOrDefault() : null;
@@ -37,16 +37,17 @@ public sealed class PlasmaApiException : Exception
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
             var body = document.RootElement;
             var error = body.String("error");
-            var code = body.String("code") ?? error ?? "http_error";
+            var code = body.String("code");
             var violations = body.Array("violations").Select(ParseViolation).OfType<PlasmaViolation>();
             var positions = body.Array("positions").Select(ParsePosition).OfType<PlasmaComponentPosition>();
-            return new PlasmaApiException(response.StatusCode, code, body.String("request_id") ?? requestId,
+            return new PlasmaApiException(response.StatusCode, code ?? (isOAuthResponse ? error : null),
+                body.String("request_id") ?? requestId,
                 body.String("error_description") ?? error ?? message, Array.AsReadOnly(violations.ToArray()),
                 Array.AsReadOnly(positions.ToArray()));
         }
         catch (JsonException)
         {
-            return new PlasmaApiException(response.StatusCode, "http_error", requestId, message);
+            return new PlasmaApiException(response.StatusCode, null, requestId, message);
         }
     }
 

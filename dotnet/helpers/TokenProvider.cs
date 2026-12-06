@@ -101,7 +101,7 @@ public sealed class TokenProvider
             .Select(field => KeyValuePair.Create(field.Key, field.Value!)));
         using var response = await issuer.PostAsync(path, form, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw await PlasmaApiException.ReadAsync(response, cancellationToken).ConfigureAwait(false);
+            throw await PlasmaApiException.ReadAsync(response, cancellationToken, isOAuthResponse: true).ConfigureAwait(false);
         return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken).ConfigureAwait(false);
     }
 }
