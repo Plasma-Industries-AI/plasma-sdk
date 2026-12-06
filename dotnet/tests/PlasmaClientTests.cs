@@ -314,7 +314,7 @@ public sealed class PlasmaClientTests
     {
         var id = Guid.NewGuid();
         var reads = 0;
-        var versions = new ConcurrentQueue<(string Path, string ETag)>();
+        var versions = new ConcurrentQueue<(string Path, string ETag, string IdempotencyKey)>();
         await using var server = await StubServer.StartAsync(context =>
         {
             if (context.Request.Path == "/oauth/token")
@@ -325,7 +325,7 @@ public sealed class PlasmaClientTests
                 return StubServer.JsonAsync(context, 200, new { id });
             }
             var etag = context.Request.Headers.IfMatch.ToString();
-            versions.Enqueue((context.Request.Path, etag));
+            versions.Enqueue((context.Request.Path, etag, context.Request.Headers["Idempotency-Key"].ToString()));
             return etag == "\"v2\""
                 ? StubServer.JsonAsync(context, 200, new { id, name = "Rename" })
                 : StubServer.JsonAsync(context, 412, new { code = "precondition_failed" });
@@ -340,7 +340,9 @@ public sealed class PlasmaClientTests
 
         Assert.Equal((int)HttpStatusCode.PreconditionFailed, error.Status);
         Assert.Equal("Rename", updated?.Name);
-        Assert.Equal(new[] { ($"/v1/parts/{id}", "\"v1\""), ($"/v1/parts/{id}", "\"v2\"") }, versions);
+        Assert.Equal(new[] { ($"/v1/parts/{id}", "\"v1\""), ($"/v1/parts/{id}", "\"v2\"") }, versions.Select(write => (write.Path, write.ETag)));
+        Assert.All(versions, write => Assert.True(Guid.TryParse(write.IdempotencyKey, out _),
+            "The PATCH has no generated idempotency key."));
     }
 
     [Fact]
