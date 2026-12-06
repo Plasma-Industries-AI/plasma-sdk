@@ -36,3 +36,9 @@ jobs:
           "$RUNNER_TEMP/sdk-python/bin/python" -B -m pytest python/tests
       - name: .NET SDK tests
         run: dotnet test dotnet/tests/Plasma.Sdk.Tests.csproj --configuration Release
+      - name: TypeScript SDK suite
+        working-directory: typescript
+        run: |
+          npm ci
+          npm run build
+          npm test
