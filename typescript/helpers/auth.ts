@@ -1,7 +1,11 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { maxTimerDelay, nonEmptyString, PlasmaApiError, readJson, stripTrailingSlash, toApiError } from "./http.js";
 
-export type TokenProvider = (issuer: URL, fetcher: typeof fetch) => () => Promise<string>;
+export interface TokenSession {
+  (): Promise<string>;
+  invalidate?(rejected: string): void;
+}
+export type TokenProvider = (issuer: URL, fetcher: typeof fetch) => TokenSession;
 
 interface OAuthClientOptions {
   readonly clientId: string;
@@ -66,16 +70,20 @@ async function oauthPost(
   return body;
 }
 
-function cacheToken(acquire: () => Promise<AccessToken>): () => Promise<string> {
+function cacheToken(acquire: () => Promise<AccessToken>): TokenSession {
   let token: AccessToken | undefined;
   let pending: Promise<AccessToken> | undefined;
-  return async () => {
+  return Object.assign(async () => {
     if (token && Date.now() < token.refreshAt) return token.value;
     pending ??= acquire()
       .then((result) => (token = result))
       .finally(() => { pending = undefined; });
     return (await pending).value;
-  };
+  }, {
+    invalidate(rejected: string) {
+      if (token?.value === rejected) token = undefined;
+    },
+  });
 }
 
 function clientFields(options: OAuthClientOptions): Record<string, string> {

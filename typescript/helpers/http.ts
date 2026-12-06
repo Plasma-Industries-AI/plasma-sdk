@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
+import type { TokenSession } from "./auth.js";
 
 export interface Violation {
   readonly path: string;
@@ -105,7 +106,7 @@ const mutationMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export function apiFetch(
   origin: string,
-  getToken: () => Promise<string>,
+  getToken: TokenSession,
   maxAttempts: number,
   fetcher: typeof fetch,
 ): (url: string, init: RequestInit) => Promise<Response> {
@@ -123,9 +124,11 @@ export function apiFetch(
     }
 
     for (let attempt = 1; ; attempt += 1) {
-      headers.set("Authorization", `Bearer ${await getToken()}`);
+      const accessToken = await getToken();
+      headers.set("Authorization", `Bearer ${accessToken}`);
       const response = await fetcher(url, { ...init, headers, redirect: "manual" });
       if (response.ok) return response;
+      if (response.status === 401) getToken.invalidate?.(accessToken);
 
       const body = await readJson(response);
       if (attempt === maxAttempts || !isRetryable(response.status, body.code)) {

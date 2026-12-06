@@ -7,7 +7,7 @@ import type { TokenProvider } from "./auth.js";
 import { apiFetch, serviceUrl, stripTrailingSlash } from "./http.js";
 
 export { clientCredentials, deviceGrant } from "./auth.js";
-export type { ClientCredentialsOptions, DeviceGrantOptions, DeviceVerification, TokenProvider } from "./auth.js";
+export type { ClientCredentialsOptions, DeviceGrantOptions, DeviceVerification, TokenProvider, TokenSession } from "./auth.js";
 export { PlasmaApiError } from "./http.js";
 export type { ComponentViolation, Violation } from "./http.js";
 
