@@ -47,7 +47,10 @@ jobs:
           PLASMA_API_SPEC_URL: ${{ inputs.spec_url || vars.PLASMA_API_SPEC_URL }}
         run: bash generators/refresh-spec.sh
       - name: Generate error reference
-        run: python3 generators/error-reference.py
+        run: |
+          if jq -e '(.components // {}) | has("x-plasma-error-codes")' spec/openapi.v1.json >/dev/null; then
+            python3 generators/error-reference.py
+          fi
       - name: Check for drift or an existing sync PR
         id: diff
         env:
