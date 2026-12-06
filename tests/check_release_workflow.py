@@ -40,6 +40,16 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertEqual(upload["with"]["name"], download["with"]["name"])
         self.assertEqual(upload["with"]["if-no-files-found"], "error")
 
+    def test_packaging_snapshot_precedes_unlocked_smoke_installs(self):
+        steps = CI["jobs"]["pipeline-tests"]["steps"]
+        snapshot = next(
+            index for index, step in enumerate(steps)
+            if step.get("uses", "").startswith("actions/upload-artifact@")
+        )
+        for command in ('-m pip install "$pypi_artifacts"/*.whl', "npm install --ignore-scripts"):
+            smoke = next(index for index, step in enumerate(steps) if command in step.get("run", ""))
+            self.assertLess(snapshot, smoke, f"{command} can run before the release snapshot")
+
     def test_validation_requires_nuget_publisher_before_registry_checks(self):
         steps = RELEASE["jobs"]["validate"]["steps"]
         step = next((step for step in steps if step.get("name") == "Require NuGet publisher configuration"), None)
