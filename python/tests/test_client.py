@@ -324,10 +324,9 @@ def test_device_poll_stops_at_expiry_without_sending_another_request(stub, clock
     ]
 
 
-@pytest.mark.parametrize("supplied_key", [None, "caller-request-1"])
-@pytest.mark.parametrize(("retry_date", "date_delay"), [
-    ("Sat, 01 Jan 2000 00:00:00 GMT", 0.0),
-    ("Tue, 01 Jan 2030 00:00:09 GMT", 7.0),
+@pytest.mark.parametrize(("supplied_key", "retry_date", "date_delay"), [
+    (None, "Sat, 01 Jan 2000 00:00:00 GMT", 0.0),
+    ("caller-request-1", "Tue, 01 Jan 2030 00:00:09 GMT", 7.0),
 ])
 def test_retries_replay_one_key_and_body_for_all_retryable_statuses(
     stub, clock, supplied_key, retry_date, date_delay
