@@ -1,10 +1,10 @@
-import { AnonymousAuthenticationProvider, type RequestOption } from "@microsoft/kiota-abstractions";
+import { AnonymousAuthenticationProvider, type RequestConfiguration, type RequestOption } from "@microsoft/kiota-abstractions";
 import { FetchRequestAdapter, HeadersInspectionHandler, HeadersInspectionOptions, HttpClient } from "@microsoft/kiota-http-fetchlibrary";
 import { createPlasmaClient, type PlasmaClient as GeneratedPlasmaClient } from "../generated/plasmaClient.js";
 import type { ByExternalIdPutRequestBody, ByExternalIdPutResponse } from "../generated/v1/parts/byExternalId/index.js";
 import type { PartsGetResponse_data, PartsRequestBuilderGetQueryParameters } from "../generated/v1/parts/index.js";
 import type { TokenProvider } from "./auth.js";
-import { apiFetch, serviceUrl } from "./http.js";
+import { apiFetch, serviceUrl, stripTrailingSlash } from "./http.js";
 
 export { clientCredentials, deviceGrant } from "./auth.js";
 export type { ClientCredentialsOptions, DeviceGrantOptions, DeviceVerification, TokenProvider } from "./auth.js";
@@ -28,7 +28,7 @@ export interface Page<T> {
 export async function* iteratePages<T>(
   getPage: (cursor: string | undefined) => Promise<Page<T> | undefined>,
   cursor?: string,
-): AsyncGenerator<T> {
+): AsyncGenerator<T, void, undefined> {
   const seen = new Set<string>();
   if (cursor !== undefined) seen.add(cursor);
   for (;;) {
@@ -43,9 +43,14 @@ export async function* iteratePages<T>(
   }
 }
 
+export interface Versioned<T> {
+  readonly value: T;
+  readonly etag: string | undefined;
+}
+
 export async function withEtag<T>(
   get: (config: { options: RequestOption[] }) => Promise<T>,
-): Promise<{ value: T; etag: string | undefined }> {
+): Promise<Versioned<T>> {
   const inspection = new HeadersInspectionOptions({ inspectResponseHeaders: true });
   const value = await get({ options: [inspection] });
   return { value, etag: inspection.getResponseHeaders().tryGetValue("ETag")?.[0] };
@@ -55,6 +60,16 @@ export function ifMatch(etag: string): { headers: Record<string, string> } {
   return { headers: { "If-Match": etag } };
 }
 
+export interface UpsertPartOptions extends Pick<RequestConfiguration<object>, "headers" | "options"> {
+  readonly signal?: AbortSignal;
+}
+
+class RequestAbort implements RequestOption {
+  static readonly key = "PlasmaRequestAbort";
+  constructor(readonly signal: AbortSignal) {}
+  getKey(): string { return RequestAbort.key; }
+}
+
 export class PlasmaClient {
   readonly v1: GeneratedPlasmaClient["v1"];
 
@@ -62,14 +77,20 @@ export class PlasmaClient {
     const base = serviceUrl(options.baseUrl);
     const issuer = options.tokenIssuer === undefined ? base : serviceUrl(options.tokenIssuer);
     const fetcher = options.fetch ?? globalThis.fetch;
-    const transport = apiFetch(base.origin, options.auth(issuer, fetcher), options.maxAttempts ?? 3, fetcher);
-    const http = new HttpClient(transport, new HeadersInspectionHandler());
+    const transport = apiFetch(base.origin, options.auth(issuer, fetcher), options.maxAttempts ?? 4, fetcher);
+    const http = new HttpClient(undefined, new HeadersInspectionHandler(), {
+      next: undefined,
+      execute(url, init, requestOptions) {
+        const abort = requestOptions?.[RequestAbort.key];
+        return transport(url, abort instanceof RequestAbort ? { ...init, signal: abort.signal } : init);
+      },
+    });
     const adapter = new FetchRequestAdapter(new AnonymousAuthenticationProvider(), undefined, undefined, http);
-    adapter.baseUrl = base.href.replace(/\/$/u, "");
+    adapter.baseUrl = stripTrailingSlash(base);
     this.v1 = createPlasmaClient(adapter).v1;
   }
 
-  listParts(query: PartsRequestBuilderGetQueryParameters = {}): AsyncGenerator<PartsGetResponse_data> {
+  listParts(query: PartsRequestBuilderGetQueryParameters = {}): AsyncGenerator<PartsGetResponse_data, void, undefined> {
     const { cursor: initialCursor, ...filters } = query;
     return iteratePages((cursor) => this.v1.parts.get({ queryParameters: { ...filters, cursor } }), initialCursor);
   }
@@ -78,10 +99,14 @@ export class PlasmaClient {
     externalId: string,
     body: ByExternalIdPutRequestBody,
     etag?: string,
-  ): Promise<ByExternalIdPutResponse | undefined> {
-    return this.v1.parts.byExternalId.put(body, {
-      ...(etag === undefined ? {} : ifMatch(etag)),
-      queryParameters: { externalId },
-    });
+    config: UpsertPartOptions = {},
+  ): Promise<Versioned<ByExternalIdPutResponse | undefined>> {
+    const headers = Object.fromEntries(Object.entries(config.headers ?? {}).filter(([name]) => name.toLowerCase() !== "if-match"));
+    const requestOptions = [...(config.options ?? [])];
+    if (config.signal) requestOptions.push(new RequestAbort(config.signal));
+    return withEtag(({ options }) => this.v1.parts.byExternalId.put(body, {
+      headers: { ...headers, ...(etag === undefined ? {} : ifMatch(etag).headers) },
+      options: [...requestOptions, ...options], queryParameters: { externalId },
+    }));
   }
 }

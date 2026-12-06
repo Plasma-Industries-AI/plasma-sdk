@@ -22,5 +22,5 @@ if (existingPartId) {
   if (!etag) throw new Error("The existing part response did not include an ETag");
 }
 
-const part = await client.upsertPart(externalId, { name: "Example part" }, etag);
+const { value: part } = await client.upsertPart(externalId, { name: "Example part" }, etag);
 console.log("Upserted", part?.id);
