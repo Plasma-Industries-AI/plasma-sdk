@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SYNC_BRANCH: automation/sync-v1-spec
+      SYNC_BRANCH: ${{ inputs.spec_url && 'automation/sync-v1-spec-override' || 'automation/sync-v1-spec' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -106,5 +106,8 @@ jobs:
           delete-branch: true
           add-paths: ${{ steps.diff.outputs.paths }}
           commit-message: Sync the v1 OpenAPI spec and SDKs
-          title: Sync the v1 OpenAPI spec and SDKs
-          body: The live v1 OpenAPI document changed. Review the spec and generated client changes together.
+          title: ${{ inputs.spec_url && 'Sync SDKs from an OpenAPI URL override' || 'Sync the v1 OpenAPI spec and SDKs' }}
+          body: >-
+            ${{ inputs.spec_url
+            && format('OpenAPI URL override: `{0}`. Dispatched by `{1}`. Review the spec and generated client changes together.', inputs.spec_url, github.actor)
+            || 'The live v1 OpenAPI document changed. Review the spec and generated client changes together.' }}

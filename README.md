@@ -6,4 +6,4 @@ Install the Kiota version in `generators/kiota.version` and make `kiota` and `jq
 
 CI checks that the generated trees match the pinned spec. Run `python3 -m unittest discover -s tests -v` to exercise the sync and regeneration pipeline locally.
 
-The sync workflow runs daily and can be dispatched from `main`. It downloads the configured `PLASMA_API_SPEC_URL` and reconciles a single PR when the spec or generated clients change.
+The sync workflow runs daily and can be dispatched from `main`. It downloads the configured `PLASMA_API_SPEC_URL` and reconciles a single PR when the spec or generated clients change. Pass the optional `spec_url` input on a manual run to use a different OpenAPI URL and reconcile a separate PR from `automation/sync-v1-spec-override`.
