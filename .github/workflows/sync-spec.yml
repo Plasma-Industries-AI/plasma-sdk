@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '37 8 * * *'
   workflow_dispatch:
+    inputs:
+      spec_url:
+        description: OpenAPI spec URL override
+        required: false
+        type: string
 
 concurrency:
   group: sdk-spec-sync
@@ -29,7 +34,7 @@ jobs:
       - run: bash generators/install-kiota.sh
       - name: Refresh the spec and clients
         env:
-          PLASMA_API_SPEC_URL: ${{ vars.PLASMA_API_SPEC_URL }}
+          PLASMA_API_SPEC_URL: ${{ inputs.spec_url || vars.PLASMA_API_SPEC_URL }}
         run: bash generators/refresh-spec.sh
       - name: Check for drift or an existing sync PR
         id: diff
