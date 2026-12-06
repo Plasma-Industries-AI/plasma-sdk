@@ -328,6 +328,7 @@ public sealed class PlasmaClientTests
     [Theory]
     [InlineData(502, "", null, "HTTP 502")]
     [InlineData(400, """{"error":"Request failed"}""", null, "Request failed")]
+    [InlineData(400, """{"code":"","request_id":""}""", null, "HTTP 400")]
     [InlineData(400, """{"error":"Request failed","code":"http_error"}""", "http_error", "Request failed")]
     public async Task Response_errors_only_use_explicit_codes(int status, string body, string? code, string message)
     {
