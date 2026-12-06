@@ -31,6 +31,16 @@ jobs:
         with:
           persist-credentials: false
           ref: main
+      - name: Validate the OpenAPI URL override
+        if: inputs.spec_url != ''
+        env:
+          SPEC_URL_OVERRIDE: ${{ inputs.spec_url }}
+        run: |
+          pattern='^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]+)?([/?][A-Za-z0-9._~!$&()*+,;=:@%/?-]*)?$'
+          if [[ ! "$SPEC_URL_OVERRIDE" =~ $pattern ]]; then
+            echo '::error::spec_url must be an HTTPS URL with a plain host and a URL-encoded path or query.'
+            exit 1
+          fi
       - run: bash generators/install-kiota.sh
       - name: Refresh the spec and clients
         env:
@@ -109,5 +119,5 @@ jobs:
           title: ${{ inputs.spec_url && 'Sync SDKs from an OpenAPI URL override' || 'Sync the v1 OpenAPI spec and SDKs' }}
           body: >-
             ${{ inputs.spec_url
-            && format('OpenAPI URL override: `{0}`. Dispatched by `{1}`. Review the spec and generated client changes together.', inputs.spec_url, github.actor)
+            && format('Dispatched by `{0}`. OpenAPI URL override: `{1}`. Review the spec and generated client changes together.', github.actor, inputs.spec_url)
             || 'The live v1 OpenAPI document changed. Review the spec and generated client changes together.' }}
