@@ -1,10 +1,16 @@
+# The public SDK requires review for forks and non-writers, unlike the plasma-bff copy.
 name: review-gate
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
   pull_request_review:
     types: [submitted, dismissed]
+  workflow_run:
+    workflows: [review-gate fork review]
+    types: [completed]
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -15,6 +21,11 @@ permissions:
 
 jobs:
   evaluate:
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request_review') ||
+      (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.id != github.event.pull_request.base.repo.id) ||
+      ((github.event_name == 'pull_request' || github.event_name == 'pull_request_review') && github.event.pull_request.head.repo.id == github.event.pull_request.base.repo.id)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -33,12 +44,24 @@ jobs:
           fi
 
           evaluate_review_state() {
-            local number=$1 pr_json reviews approvers login role
+            local number=$1 pr_json reviews approvers login role author_role
             pr_json=$(gh api "repos/$REPO/pulls/$number") || return 1
             head_sha=$(jq -er .head.sha <<<"$pr_json") || return 1
             author=$(jq -er '.user.login | ascii_downcase' <<<"$pr_json") || return 1
 
-            if ! jq -e --arg a "$author" 'index($a) != null' <<<"$REQUIRED_AUTHORS" >/dev/null; then
+            author_role=
+            if jq -e '.head.repo.id != null and .head.repo.id == .base.repo.id' <<<"$pr_json" >/dev/null &&
+               ! jq -e --arg a "$author" 'index($a) != null' <<<"$REQUIRED_AUTHORS" >/dev/null; then
+              if ! author_role=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .role_name 2>&1); then
+                if [[ "$author_role" != *"HTTP 404"* ]]; then
+                  echo "::error::could not read $author's permission on $REPO: $author_role"
+                  return 1
+                fi
+                author_role=
+              fi
+            fi
+
+            if [[ "$author_role" == admin || "$author_role" == maintain || "$author_role" == write ]]; then
               state=success
               description="Author does not require review"
             else
