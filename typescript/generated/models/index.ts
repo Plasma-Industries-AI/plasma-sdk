@@ -188,7 +188,7 @@ export function deserializeIntoReconciliationDifferenceMissingInSource(reconcili
     return {
         "difference": n => { reconciliationDifferenceMissingInSource.difference = n.getEnumValue<ReconciliationDifferenceMissingInSource_difference>(ReconciliationDifferenceMissingInSource_differenceObject); },
         "external_id": n => { reconciliationDifferenceMissingInSource.externalId = n.getStringValue(); },
-        "retirement": n => { reconciliationDifferenceMissingInSource.retirement = n.getObjectValue<ReconciliationRetirementError>(createReconciliationRetirementErrorFromDiscriminatorValue) ?? n.getObjectValue<ReconciliationRetirementNotRetired>(createReconciliationRetirementNotRetiredFromDiscriminatorValue) ?? n.getObjectValue<ReconciliationRetirementRetired>(createReconciliationRetirementRetiredFromDiscriminatorValue); },
+        "retirement": n => { reconciliationDifferenceMissingInSource.retirement = n.getObjectValue<ReconciliationDifferenceMissingInSource_retirement>(createReconciliationDifferenceMissingInSource_retirementFromDiscriminatorValue); },
     }
 }
 /**

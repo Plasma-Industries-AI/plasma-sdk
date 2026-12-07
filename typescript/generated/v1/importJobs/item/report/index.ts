@@ -46,7 +46,7 @@ export function createReportGetResponseFromDiscriminatorValue(parseNode: ParseNo
 // @ts-ignore
 export function deserializeIntoReportGetResponse(reportGetResponse: Partial<ReportGetResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
-        "data": n => { reportGetResponse.data = n.getCollectionOfObjectValues<ReconciliationDifferenceDifferent>(createReconciliationDifferenceDifferentFromDiscriminatorValue) ?? n.getCollectionOfObjectValues<ReconciliationDifferenceMissingInPlasma>(createReconciliationDifferenceMissingInPlasmaFromDiscriminatorValue) ?? n.getCollectionOfObjectValues<ReconciliationDifferenceMissingInSource>(createReconciliationDifferenceMissingInSourceFromDiscriminatorValue); },
+        "data": n => { reportGetResponse.data = n.getCollectionOfObjectValues<ReportGetResponse_data>(createReportGetResponse_dataFromDiscriminatorValue); },
         "has_more": n => { reportGetResponse.hasMore = n.getBooleanValue(); },
         "next_cursor": n => { reportGetResponse.nextCursor = n.getStringValue(); },
     }
