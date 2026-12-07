@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .five_x_x_error import FiveXXError
-    from .four_two_nine_error import FourTwoNineError
-    from .four_x_x_error import FourXXError
+    from ....models.error_response import ErrorResponse
     from .patch_request_body import PatchRequestBody
     from .patch_response import PatchResponse
     from .work_instruction.work_instruction_request_builder import WorkInstructionRequestBuilder
@@ -43,14 +41,11 @@ class ItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_delete_request_information(
             request_configuration
         )
-        from .five_x_x_error import FiveXXError
-        from .four_two_nine_error import FourTwoNineError
-        from .four_x_x_error import FourXXError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": FourTwoNineError,
-            "4XX": FourXXError,
-            "5XX": FiveXXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -68,14 +63,11 @@ class ItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_patch_request_information(
             body, request_configuration
         )
-        from .five_x_x_error import FiveXXError
-        from .four_two_nine_error import FourTwoNineError
-        from .four_x_x_error import FourXXError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": FourTwoNineError,
-            "4XX": FourXXError,
-            "5XX": FiveXXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

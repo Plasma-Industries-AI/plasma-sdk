@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .plan429_error import Plan429Error
-    from .plan4_x_x_error import Plan4XXError
-    from .plan5_x_x_error import Plan5XXError
+    from .....models.error_response import ErrorResponse
     from .plan_get_response import PlanGetResponse
 
 class PlanRequestBuilder(BaseRequestBuilder):
@@ -41,14 +39,11 @@ class PlanRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .plan429_error import Plan429Error
-        from .plan4_x_x_error import Plan4XXError
-        from .plan5_x_x_error import Plan5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Plan429Error,
-            "4XX": Plan4XXError,
-            "5XX": Plan5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
+using Plasma.Sdk.Models;
 using System.Collections.Generic;
 using System.IO;
 using System;
@@ -65,34 +66,34 @@ namespace Plasma.Sdk.V1.ImportJobs.Item.Report
             writer.WriteStringValue("next_cursor", NextCursor);
         }
         /// <summary>
-        /// Composed type wrapper for classes <see cref="global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember1"/>, <see cref="global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember2"/>, <see cref="global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember3"/>
+        /// Composed type wrapper for classes <see cref="global::Plasma.Sdk.Models.ReconciliationDifferenceDifferent"/>, <see cref="global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInPlasma"/>, <see cref="global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInSource"/>
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class ReportGetResponse_data : IComposedTypeWrapper, IParsable
         {
-            /// <summary>Composed type representation for type <see cref="global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember1"/></summary>
+            /// <summary>Composed type representation for type <see cref="global::Plasma.Sdk.Models.ReconciliationDifferenceDifferent"/></summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-            public global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember1? ReportGetResponseDataMember1 { get; set; }
+            public global::Plasma.Sdk.Models.ReconciliationDifferenceDifferent? ReconciliationDifferenceDifferent { get; set; }
 #nullable restore
 #else
-            public global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember1 ReportGetResponseDataMember1 { get; set; }
+            public global::Plasma.Sdk.Models.ReconciliationDifferenceDifferent ReconciliationDifferenceDifferent { get; set; }
 #endif
-            /// <summary>Composed type representation for type <see cref="global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember2"/></summary>
+            /// <summary>Composed type representation for type <see cref="global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInPlasma"/></summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-            public global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember2? ReportGetResponseDataMember2 { get; set; }
+            public global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInPlasma? ReconciliationDifferenceMissingInPlasma { get; set; }
 #nullable restore
 #else
-            public global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember2 ReportGetResponseDataMember2 { get; set; }
+            public global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInPlasma ReconciliationDifferenceMissingInPlasma { get; set; }
 #endif
-            /// <summary>Composed type representation for type <see cref="global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember3"/></summary>
+            /// <summary>Composed type representation for type <see cref="global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInSource"/></summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-            public global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember3? ReportGetResponseDataMember3 { get; set; }
+            public global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInSource? ReconciliationDifferenceMissingInSource { get; set; }
 #nullable restore
 #else
-            public global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember3 ReportGetResponseDataMember3 { get; set; }
+            public global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInSource ReconciliationDifferenceMissingInSource { get; set; }
 #endif
             /// <summary>
             /// Creates a new instance of the appropriate class based on discriminator value
@@ -102,10 +103,20 @@ namespace Plasma.Sdk.V1.ImportJobs.Item.Report
             public static global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse.ReportGetResponse_data CreateFromDiscriminatorValue(IParseNode parseNode)
             {
                 if(ReferenceEquals(parseNode, null)) throw new ArgumentNullException(nameof(parseNode));
+                var mappingValue = parseNode.GetChildNode("difference")?.GetStringValue();
                 var result = new global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse.ReportGetResponse_data();
-                result.ReportGetResponseDataMember1 = new global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember1();
-                result.ReportGetResponseDataMember2 = new global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember2();
-                result.ReportGetResponseDataMember3 = new global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember3();
+                if("different".Equals(mappingValue, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.ReconciliationDifferenceDifferent = new global::Plasma.Sdk.Models.ReconciliationDifferenceDifferent();
+                }
+                else if("missing_in_plasma".Equals(mappingValue, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.ReconciliationDifferenceMissingInPlasma = new global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInPlasma();
+                }
+                else if("missing_in_source".Equals(mappingValue, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.ReconciliationDifferenceMissingInSource = new global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInSource();
+                }
                 return result;
             }
             /// <summary>
@@ -114,9 +125,17 @@ namespace Plasma.Sdk.V1.ImportJobs.Item.Report
             /// <returns>A IDictionary&lt;string, Action&lt;IParseNode&gt;&gt;</returns>
             public virtual IDictionary<string, Action<IParseNode>> GetFieldDeserializers()
             {
-                if(ReportGetResponseDataMember1 != null || ReportGetResponseDataMember2 != null || ReportGetResponseDataMember3 != null)
+                if(ReconciliationDifferenceDifferent != null)
                 {
-                    return ParseNodeHelper.MergeDeserializersForIntersectionWrapper(ReportGetResponseDataMember1, ReportGetResponseDataMember2, ReportGetResponseDataMember3);
+                    return ReconciliationDifferenceDifferent.GetFieldDeserializers();
+                }
+                else if(ReconciliationDifferenceMissingInPlasma != null)
+                {
+                    return ReconciliationDifferenceMissingInPlasma.GetFieldDeserializers();
+                }
+                else if(ReconciliationDifferenceMissingInSource != null)
+                {
+                    return ReconciliationDifferenceMissingInSource.GetFieldDeserializers();
                 }
                 return new Dictionary<string, Action<IParseNode>>();
             }
@@ -127,7 +146,18 @@ namespace Plasma.Sdk.V1.ImportJobs.Item.Report
             public virtual void Serialize(ISerializationWriter writer)
             {
                 if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-                writer.WriteObjectValue<global::Plasma.Sdk.V1.ImportJobs.Item.Report.ReportGetResponse_dataMember1>(null, ReportGetResponseDataMember1, ReportGetResponseDataMember2, ReportGetResponseDataMember3);
+                if(ReconciliationDifferenceDifferent != null)
+                {
+                    writer.WriteObjectValue<global::Plasma.Sdk.Models.ReconciliationDifferenceDifferent>(null, ReconciliationDifferenceDifferent);
+                }
+                else if(ReconciliationDifferenceMissingInPlasma != null)
+                {
+                    writer.WriteObjectValue<global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInPlasma>(null, ReconciliationDifferenceMissingInPlasma);
+                }
+                else if(ReconciliationDifferenceMissingInSource != null)
+                {
+                    writer.WriteObjectValue<global::Plasma.Sdk.Models.ReconciliationDifferenceMissingInSource>(null, ReconciliationDifferenceMissingInSource);
+                }
             }
         }
     }

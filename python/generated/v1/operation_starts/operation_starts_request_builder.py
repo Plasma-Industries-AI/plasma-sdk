@@ -15,11 +15,8 @@ from uuid import UUID
 from warnings import warn
 
 if TYPE_CHECKING:
+    from ...models.error_response import ErrorResponse
     from .item.operation_starts_item_request_builder import OperationStartsItemRequestBuilder
-    from .operation_starts409_error import OperationStarts409Error
-    from .operation_starts429_error import OperationStarts429Error
-    from .operation_starts4_x_x_error import OperationStarts4XXError
-    from .operation_starts5_x_x_error import OperationStarts5XXError
     from .operation_starts_post_request_body import OperationStartsPostRequestBody
     from .operation_starts_post_response import OperationStartsPostResponse
 
@@ -62,16 +59,12 @@ class OperationStartsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .operation_starts409_error import OperationStarts409Error
-        from .operation_starts429_error import OperationStarts429Error
-        from .operation_starts4_x_x_error import OperationStarts4XXError
-        from .operation_starts5_x_x_error import OperationStarts5XXError
+        from ...models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "409": OperationStarts409Error,
-            "429": OperationStarts429Error,
-            "4XX": OperationStarts4XXError,
-            "5XX": OperationStarts5XXError,
+            "409": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

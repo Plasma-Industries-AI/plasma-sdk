@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .ping429_error import Ping429Error
-    from .ping4_x_x_error import Ping4XXError
-    from .ping5_x_x_error import Ping5XXError
+    from ...models.error_response import ErrorResponse
     from .ping_get_response import PingGetResponse
 
 class PingRequestBuilder(BaseRequestBuilder):
@@ -41,14 +39,11 @@ class PingRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .ping429_error import Ping429Error
-        from .ping4_x_x_error import Ping4XXError
-        from .ping5_x_x_error import Ping5XXError
+        from ...models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Ping429Error,
-            "4XX": Ping4XXError,
-            "5XX": Ping5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

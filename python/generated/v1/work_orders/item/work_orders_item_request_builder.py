@@ -14,10 +14,11 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .work_orders429_error import WorkOrders429Error
-    from .work_orders4_x_x_error import WorkOrders4XXError
-    from .work_orders5_x_x_error import WorkOrders5XXError
+    from ....models.error_response import ErrorResponse
+    from .cancel.cancel_request_builder import CancelRequestBuilder
     from .work_orders_get_response import WorkOrdersGetResponse
+    from .work_orders_patch_request_body import WorkOrdersPatchRequestBody
+    from .work_orders_patch_response import WorkOrdersPatchResponse
 
 class WorkOrdersItemRequestBuilder(BaseRequestBuilder):
     """
@@ -41,20 +42,46 @@ class WorkOrdersItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .work_orders429_error import WorkOrders429Error
-        from .work_orders4_x_x_error import WorkOrders4XXError
-        from .work_orders5_x_x_error import WorkOrders5XXError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": WorkOrders429Error,
-            "4XX": WorkOrders4XXError,
-            "5XX": WorkOrders5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
         from .work_orders_get_response import WorkOrdersGetResponse
 
         return await self.request_adapter.send_async(request_info, WorkOrdersGetResponse, error_mapping)
+    
+    async def patch(self,body: WorkOrdersPatchRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[WorkOrdersPatchResponse]:
+        """
+        Requires work-orders:write. Supplying custom_attributes replaces the whole map.
+        param body: The request body
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: Optional[WorkOrdersPatchResponse]
+        """
+        if body is None:
+            raise TypeError("body cannot be null.")
+        request_info = self.to_patch_request_information(
+            body, request_configuration
+        )
+        from ....models.error_response import ErrorResponse
+
+        error_mapping: dict[str, type[ParsableFactory]] = {
+            "400": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "412": ErrorResponse,
+            "428": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
+        }
+        if not self.request_adapter:
+            raise Exception("Http core is null") 
+        from .work_orders_patch_response import WorkOrdersPatchResponse
+
+        return await self.request_adapter.send_async(request_info, WorkOrdersPatchResponse, error_mapping)
     
     def to_get_request_information(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
         """
@@ -67,6 +94,21 @@ class WorkOrdersItemRequestBuilder(BaseRequestBuilder):
         request_info.headers.try_add("Accept", "application/json")
         return request_info
     
+    def to_patch_request_information(self,body: WorkOrdersPatchRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
+        """
+        Requires work-orders:write. Supplying custom_attributes replaces the whole map.
+        param body: The request body
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: RequestInformation
+        """
+        if body is None:
+            raise TypeError("body cannot be null.")
+        request_info = RequestInformation(Method.PATCH, self.url_template, self.path_parameters)
+        request_info.configure(request_configuration)
+        request_info.headers.try_add("Accept", "application/json")
+        request_info.set_content_from_parsable(self.request_adapter, "application/json", body)
+        return request_info
+    
     def with_url(self,raw_url: str) -> WorkOrdersItemRequestBuilder:
         """
         Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
@@ -77,8 +119,24 @@ class WorkOrdersItemRequestBuilder(BaseRequestBuilder):
             raise TypeError("raw_url cannot be null.")
         return WorkOrdersItemRequestBuilder(self.request_adapter, raw_url)
     
+    @property
+    def cancel(self) -> CancelRequestBuilder:
+        """
+        The cancel property
+        """
+        from .cancel.cancel_request_builder import CancelRequestBuilder
+
+        return CancelRequestBuilder(self.request_adapter, self.path_parameters)
+    
     @dataclass
     class WorkOrdersItemRequestBuilderGetRequestConfiguration(RequestConfiguration[QueryParameters]):
+        """
+        Configuration for the request such as headers, query parameters, and middleware options.
+        """
+        warn("This class is deprecated. Please use the generic RequestConfiguration class generated by the generator.", DeprecationWarning)
+    
+    @dataclass
+    class WorkOrdersItemRequestBuilderPatchRequestConfiguration(RequestConfiguration[QueryParameters]):
         """
         Configuration for the request such as headers, query parameters, and middleware options.
         """

@@ -14,12 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .report400_error import Report400Error
-    from .report404_error import Report404Error
-    from .report409_error import Report409Error
-    from .report429_error import Report429Error
-    from .report4_x_x_error import Report4XXError
-    from .report5_x_x_error import Report5XXError
+    from .....models.error_response import ErrorResponse
     from .report_get_response import ReportGetResponse
 
 class ReportRequestBuilder(BaseRequestBuilder):
@@ -37,27 +32,21 @@ class ReportRequestBuilder(BaseRequestBuilder):
     
     async def get(self,request_configuration: Optional[RequestConfiguration[ReportRequestBuilderGetQueryParameters]] = None) -> Optional[ReportGetResponse]:
         """
-        Requires sync:read. Returns 409 until the job succeeds or if it terminates without a completed report.
+        Requires sync:read. Dry runs report snapshot differences. Apply reports contain retirement outcomes only, including refusals. Finished apply jobs with row or retirement errors still have a report. Incomplete jobs and interrupted reports return 409.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: Optional[ReportGetResponse]
         """
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .report400_error import Report400Error
-        from .report404_error import Report404Error
-        from .report409_error import Report409Error
-        from .report429_error import Report429Error
-        from .report4_x_x_error import Report4XXError
-        from .report5_x_x_error import Report5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": Report400Error,
-            "404": Report404Error,
-            "409": Report409Error,
-            "429": Report429Error,
-            "4XX": Report4XXError,
-            "5XX": Report5XXError,
+            "400": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -67,7 +56,7 @@ class ReportRequestBuilder(BaseRequestBuilder):
     
     def to_get_request_information(self,request_configuration: Optional[RequestConfiguration[ReportRequestBuilderGetQueryParameters]] = None) -> RequestInformation:
         """
-        Requires sync:read. Returns 409 until the job succeeds or if it terminates without a completed report.
+        Requires sync:read. Dry runs report snapshot differences. Apply reports contain retirement outcomes only, including refusals. Finished apply jobs with row or retirement errors still have a report. Incomplete jobs and interrupted reports return 409.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: RequestInformation
         """
@@ -89,7 +78,7 @@ class ReportRequestBuilder(BaseRequestBuilder):
     @dataclass
     class ReportRequestBuilderGetQueryParameters():
         """
-        Requires sync:read. Returns 409 until the job succeeds or if it terminates without a completed report.
+        Requires sync:read. Dry runs report snapshot differences. Apply reports contain retirement outcomes only, including refusals. Finished apply jobs with row or retirement errors still have a report. Incomplete jobs and interrupted reports return 409.
         """
         cursor: Optional[str] = None
 

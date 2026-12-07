@@ -16,13 +16,14 @@ from uuid import UUID
 from warnings import warn
 
 if TYPE_CHECKING:
+    from ...models.error_response import ErrorResponse
+    from .by_external_id.by_external_id_request_builder import ByExternalIdRequestBuilder
     from .get_sort_query_parameter_type import GetSortQueryParameterType
     from .get_status_query_parameter_type import GetStatusQueryParameterType
     from .item.work_orders_item_request_builder import WorkOrdersItemRequestBuilder
-    from .work_orders429_error import WorkOrders429Error
-    from .work_orders4_x_x_error import WorkOrders4XXError
-    from .work_orders5_x_x_error import WorkOrders5XXError
     from .work_orders_get_response import WorkOrdersGetResponse
+    from .work_orders_post_request_body import WorkOrdersPostRequestBody
+    from .work_orders_post_response import WorkOrdersPostResponse
 
 class WorkOrdersRequestBuilder(BaseRequestBuilder):
     """
@@ -60,20 +61,44 @@ class WorkOrdersRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .work_orders429_error import WorkOrders429Error
-        from .work_orders4_x_x_error import WorkOrders4XXError
-        from .work_orders5_x_x_error import WorkOrders5XXError
+        from ...models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": WorkOrders429Error,
-            "4XX": WorkOrders4XXError,
-            "5XX": WorkOrders5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
         from .work_orders_get_response import WorkOrdersGetResponse
 
         return await self.request_adapter.send_async(request_info, WorkOrdersGetResponse, error_mapping)
+    
+    async def post(self,body: WorkOrdersPostRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[WorkOrdersPostResponse]:
+        """
+        Requires work-orders:write. External references use the calling service principal's source system.
+        param body: The request body
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: Optional[WorkOrdersPostResponse]
+        """
+        if body is None:
+            raise TypeError("body cannot be null.")
+        request_info = self.to_post_request_information(
+            body, request_configuration
+        )
+        from ...models.error_response import ErrorResponse
+
+        error_mapping: dict[str, type[ParsableFactory]] = {
+            "400": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
+        }
+        if not self.request_adapter:
+            raise Exception("Http core is null") 
+        from .work_orders_post_response import WorkOrdersPostResponse
+
+        return await self.request_adapter.send_async(request_info, WorkOrdersPostResponse, error_mapping)
     
     def to_get_request_information(self,request_configuration: Optional[RequestConfiguration[WorkOrdersRequestBuilderGetQueryParameters]] = None) -> RequestInformation:
         """
@@ -86,6 +111,21 @@ class WorkOrdersRequestBuilder(BaseRequestBuilder):
         request_info.headers.try_add("Accept", "application/json")
         return request_info
     
+    def to_post_request_information(self,body: WorkOrdersPostRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
+        """
+        Requires work-orders:write. External references use the calling service principal's source system.
+        param body: The request body
+        param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
+        Returns: RequestInformation
+        """
+        if body is None:
+            raise TypeError("body cannot be null.")
+        request_info = RequestInformation(Method.POST, self.url_template, self.path_parameters)
+        request_info.configure(request_configuration)
+        request_info.headers.try_add("Accept", "application/json")
+        request_info.set_content_from_parsable(self.request_adapter, "application/json", body)
+        return request_info
+    
     def with_url(self,raw_url: str) -> WorkOrdersRequestBuilder:
         """
         Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
@@ -95,6 +135,15 @@ class WorkOrdersRequestBuilder(BaseRequestBuilder):
         if raw_url is None:
             raise TypeError("raw_url cannot be null.")
         return WorkOrdersRequestBuilder(self.request_adapter, raw_url)
+    
+    @property
+    def by_external_id(self) -> ByExternalIdRequestBuilder:
+        """
+        The byExternalId property
+        """
+        from .by_external_id.by_external_id_request_builder import ByExternalIdRequestBuilder
+
+        return ByExternalIdRequestBuilder(self.request_adapter, self.path_parameters)
     
     @dataclass
     class WorkOrdersRequestBuilderGetQueryParameters():
@@ -119,6 +168,13 @@ class WorkOrdersRequestBuilder(BaseRequestBuilder):
     
     @dataclass
     class WorkOrdersRequestBuilderGetRequestConfiguration(RequestConfiguration[WorkOrdersRequestBuilderGetQueryParameters]):
+        """
+        Configuration for the request such as headers, query parameters, and middleware options.
+        """
+        warn("This class is deprecated. Please use the generic RequestConfiguration class generated by the generator.", DeprecationWarning)
+    
+    @dataclass
+    class WorkOrdersRequestBuilderPostRequestConfiguration(RequestConfiguration[QueryParameters]):
         """
         Configuration for the request such as headers, query parameters, and middleware options.
         """

@@ -14,14 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .unarchive400_error import Unarchive400Error
-    from .unarchive404_error import Unarchive404Error
-    from .unarchive409_error import Unarchive409Error
-    from .unarchive412_error import Unarchive412Error
-    from .unarchive428_error import Unarchive428Error
-    from .unarchive429_error import Unarchive429Error
-    from .unarchive4_x_x_error import Unarchive4XXError
-    from .unarchive5_x_x_error import Unarchive5XXError
+    from .....models.error_response import ErrorResponse
     from .unarchive_post_response import UnarchivePostResponse
 
 class UnarchiveRequestBuilder(BaseRequestBuilder):
@@ -46,24 +39,16 @@ class UnarchiveRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             request_configuration
         )
-        from .unarchive400_error import Unarchive400Error
-        from .unarchive404_error import Unarchive404Error
-        from .unarchive409_error import Unarchive409Error
-        from .unarchive412_error import Unarchive412Error
-        from .unarchive428_error import Unarchive428Error
-        from .unarchive429_error import Unarchive429Error
-        from .unarchive4_x_x_error import Unarchive4XXError
-        from .unarchive5_x_x_error import Unarchive5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": Unarchive400Error,
-            "404": Unarchive404Error,
-            "409": Unarchive409Error,
-            "412": Unarchive412Error,
-            "428": Unarchive428Error,
-            "429": Unarchive429Error,
-            "4XX": Unarchive4XXError,
-            "5XX": Unarchive5XXError,
+            "400": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "412": ErrorResponse,
+            "428": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .obsolete429_error import Obsolete429Error
-    from .obsolete4_x_x_error import Obsolete4XXError
-    from .obsolete5_x_x_error import Obsolete5XXError
+    from .....models.error_response import ErrorResponse
     from .obsolete_post_response import ObsoletePostResponse
 
 class ObsoleteRequestBuilder(BaseRequestBuilder):
@@ -41,14 +39,11 @@ class ObsoleteRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             request_configuration
         )
-        from .obsolete429_error import Obsolete429Error
-        from .obsolete4_x_x_error import Obsolete4XXError
-        from .obsolete5_x_x_error import Obsolete5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Obsolete429Error,
-            "4XX": Obsolete4XXError,
-            "5XX": Obsolete5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

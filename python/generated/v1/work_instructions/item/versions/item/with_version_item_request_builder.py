@@ -14,10 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .with_version404_error import WithVersion404Error
-    from .with_version429_error import WithVersion429Error
-    from .with_version4_x_x_error import WithVersion4XXError
-    from .with_version5_x_x_error import WithVersion5XXError
+    from ......models.error_response import ErrorResponse
     from .with_version_get_response import WithVersionGetResponse
 
 class WithVersionItemRequestBuilder(BaseRequestBuilder):
@@ -42,16 +39,12 @@ class WithVersionItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .with_version404_error import WithVersion404Error
-        from .with_version429_error import WithVersion429Error
-        from .with_version4_x_x_error import WithVersion4XXError
-        from .with_version5_x_x_error import WithVersion5XXError
+        from ......models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "404": WithVersion404Error,
-            "429": WithVersion429Error,
-            "4XX": WithVersion4XXError,
-            "5XX": WithVersion5XXError,
+            "404": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

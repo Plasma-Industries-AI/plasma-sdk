@@ -14,15 +14,8 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
+    from ....models.error_response import ErrorResponse
     from .archive.archive_request_builder import ArchiveRequestBuilder
-    from .parts400_error import Parts400Error
-    from .parts404_error import Parts404Error
-    from .parts409_error import Parts409Error
-    from .parts412_error import Parts412Error
-    from .parts428_error import Parts428Error
-    from .parts429_error import Parts429Error
-    from .parts4_x_x_error import Parts4XXError
-    from .parts5_x_x_error import Parts5XXError
     from .parts_get_response import PartsGetResponse
     from .parts_patch_request_body import PartsPatchRequestBody
     from .parts_patch_response import PartsPatchResponse
@@ -51,19 +44,11 @@ class PartsItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .parts400_error import Parts400Error
-        from .parts404_error import Parts404Error
-        from .parts409_error import Parts409Error
-        from .parts412_error import Parts412Error
-        from .parts428_error import Parts428Error
-        from .parts429_error import Parts429Error
-        from .parts4_x_x_error import Parts4XXError
-        from .parts5_x_x_error import Parts5XXError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Parts429Error,
-            "4XX": Parts4XXError,
-            "5XX": Parts5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -83,24 +68,16 @@ class PartsItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_patch_request_information(
             body, request_configuration
         )
-        from .parts400_error import Parts400Error
-        from .parts404_error import Parts404Error
-        from .parts409_error import Parts409Error
-        from .parts412_error import Parts412Error
-        from .parts428_error import Parts428Error
-        from .parts429_error import Parts429Error
-        from .parts4_x_x_error import Parts4XXError
-        from .parts5_x_x_error import Parts5XXError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": Parts400Error,
-            "404": Parts404Error,
-            "409": Parts409Error,
-            "412": Parts412Error,
-            "428": Parts428Error,
-            "429": Parts429Error,
-            "4XX": Parts4XXError,
-            "5XX": Parts5XXError,
+            "400": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "412": ErrorResponse,
+            "428": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

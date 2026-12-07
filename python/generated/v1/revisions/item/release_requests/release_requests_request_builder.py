@@ -15,10 +15,8 @@ from uuid import UUID
 from warnings import warn
 
 if TYPE_CHECKING:
+    from .....models.error_response import ErrorResponse
     from .item.with_request_item_request_builder import WithRequestItemRequestBuilder
-    from .release_requests429_error import ReleaseRequests429Error
-    from .release_requests4_x_x_error import ReleaseRequests4XXError
-    from .release_requests5_x_x_error import ReleaseRequests5XXError
     from .release_requests_post_request_body import ReleaseRequestsPostRequestBody
     from .release_requests_post_response import ReleaseRequestsPostResponse
 
@@ -61,14 +59,11 @@ class ReleaseRequestsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .release_requests429_error import ReleaseRequests429Error
-        from .release_requests4_x_x_error import ReleaseRequests4XXError
-        from .release_requests5_x_x_error import ReleaseRequests5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": ReleaseRequests429Error,
-            "4XX": ReleaseRequests4XXError,
-            "5XX": ReleaseRequests5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

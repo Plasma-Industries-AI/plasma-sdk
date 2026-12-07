@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .work_instruction429_error import WorkInstruction429Error
-    from .work_instruction4_x_x_error import WorkInstruction4XXError
-    from .work_instruction5_x_x_error import WorkInstruction5XXError
+    from .....models.error_response import ErrorResponse
     from .work_instruction_put_request_body import WorkInstructionPutRequestBody
     from .work_instruction_put_response import WorkInstructionPutResponse
 
@@ -42,14 +40,11 @@ class WorkInstructionRequestBuilder(BaseRequestBuilder):
         request_info = self.to_delete_request_information(
             request_configuration
         )
-        from .work_instruction429_error import WorkInstruction429Error
-        from .work_instruction4_x_x_error import WorkInstruction4XXError
-        from .work_instruction5_x_x_error import WorkInstruction5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": WorkInstruction429Error,
-            "4XX": WorkInstruction4XXError,
-            "5XX": WorkInstruction5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -67,14 +62,11 @@ class WorkInstructionRequestBuilder(BaseRequestBuilder):
         request_info = self.to_put_request_information(
             body, request_configuration
         )
-        from .work_instruction429_error import WorkInstruction429Error
-        from .work_instruction4_x_x_error import WorkInstruction4XXError
-        from .work_instruction5_x_x_error import WorkInstruction5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": WorkInstruction429Error,
-            "4XX": WorkInstruction4XXError,
-            "5XX": WorkInstruction5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

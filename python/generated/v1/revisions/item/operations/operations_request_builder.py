@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .operations429_error import Operations429Error
-    from .operations4_x_x_error import Operations4XXError
-    from .operations5_x_x_error import Operations5XXError
+    from .....models.error_response import ErrorResponse
     from .operations_post_request_body import OperationsPostRequestBody
     from .operations_post_response import OperationsPostResponse
     from .order.order_request_builder import OrderRequestBuilder
@@ -46,14 +44,11 @@ class OperationsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .operations429_error import Operations429Error
-        from .operations4_x_x_error import Operations4XXError
-        from .operations5_x_x_error import Operations5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Operations429Error,
-            "4XX": Operations4XXError,
-            "5XX": Operations5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

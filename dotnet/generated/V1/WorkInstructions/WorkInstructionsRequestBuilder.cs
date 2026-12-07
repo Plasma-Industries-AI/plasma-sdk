@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using Plasma.Sdk.Models;
 using Plasma.Sdk.V1.WorkInstructions.ByExternalId;
 using Plasma.Sdk.V1.WorkInstructions.Item;
 using System.Collections.Generic;
@@ -70,9 +71,8 @@ namespace Plasma.Sdk.V1.WorkInstructions
         /// <returns>A <see cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsGetResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsGetResponse?> GetAsWorkInstructionsGetResponseAsync(Action<RequestConfiguration<global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsRequestBuilder.WorkInstructionsRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -85,9 +85,8 @@ namespace Plasma.Sdk.V1.WorkInstructions
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "429", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsGetResponse>(requestInfo, global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsGetResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -97,9 +96,8 @@ namespace Plasma.Sdk.V1.WorkInstructions
         /// <returns>A <see cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
         [Obsolete("This method is obsolete. Use GetAsWorkInstructionsGetResponseAsync instead.")]
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -113,9 +111,8 @@ namespace Plasma.Sdk.V1.WorkInstructions
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "429", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsResponse>(requestInfo, global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -126,11 +123,10 @@ namespace Plasma.Sdk.V1.WorkInstructions
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions400Error">When receiving a 400 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions409Error">When receiving a 409 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 400 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 409 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsPostResponse?> PostAsWorkInstructionsPostResponseAsync(global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsPostRequestBody body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -144,11 +140,10 @@ namespace Plasma.Sdk.V1.WorkInstructions
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "400", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions400Error.CreateFromDiscriminatorValue },
-                { "409", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions409Error.CreateFromDiscriminatorValue },
-                { "429", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError.CreateFromDiscriminatorValue },
+                { "400", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "409", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsPostResponse>(requestInfo, global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsPostResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -159,11 +154,10 @@ namespace Plasma.Sdk.V1.WorkInstructions
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions400Error">When receiving a 400 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions409Error">When receiving a 409 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 400 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 409 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
         [Obsolete("This method is obsolete. Use PostAsWorkInstructionsPostResponseAsync instead.")]
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -178,11 +172,10 @@ namespace Plasma.Sdk.V1.WorkInstructions
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "400", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions400Error.CreateFromDiscriminatorValue },
-                { "409", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions409Error.CreateFromDiscriminatorValue },
-                { "429", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.WorkInstructions.WorkInstructions5XXError.CreateFromDiscriminatorValue },
+                { "400", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "409", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsResponse>(requestInfo, global::Plasma.Sdk.V1.WorkInstructions.WorkInstructionsResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }

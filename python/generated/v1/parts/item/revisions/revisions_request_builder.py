@@ -15,11 +15,9 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
+    from .....models.error_response import ErrorResponse
     from .get_sort_query_parameter_type import GetSortQueryParameterType
     from .get_state_query_parameter_type import GetStateQueryParameterType
-    from .revisions429_error import Revisions429Error
-    from .revisions4_x_x_error import Revisions4XXError
-    from .revisions5_x_x_error import Revisions5XXError
     from .revisions_get_response import RevisionsGetResponse
     from .revisions_post_request_body import RevisionsPostRequestBody
     from .revisions_post_response import RevisionsPostResponse
@@ -46,14 +44,11 @@ class RevisionsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .revisions429_error import Revisions429Error
-        from .revisions4_x_x_error import Revisions4XXError
-        from .revisions5_x_x_error import Revisions5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Revisions429Error,
-            "4XX": Revisions4XXError,
-            "5XX": Revisions5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -73,14 +68,11 @@ class RevisionsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .revisions429_error import Revisions429Error
-        from .revisions4_x_x_error import Revisions4XXError
-        from .revisions5_x_x_error import Revisions5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Revisions429Error,
-            "4XX": Revisions4XXError,
-            "5XX": Revisions5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .changes429_error import Changes429Error
-    from .changes4_x_x_error import Changes4XXError
-    from .changes5_x_x_error import Changes5XXError
+    from ...models.error_response import ErrorResponse
     from .changes_get_response import ChangesGetResponse
 
 class ChangesRequestBuilder(BaseRequestBuilder):
@@ -41,14 +39,11 @@ class ChangesRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .changes429_error import Changes429Error
-        from .changes4_x_x_error import Changes4XXError
-        from .changes5_x_x_error import Changes5XXError
+        from ...models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Changes429Error,
-            "4XX": Changes4XXError,
-            "5XX": Changes5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

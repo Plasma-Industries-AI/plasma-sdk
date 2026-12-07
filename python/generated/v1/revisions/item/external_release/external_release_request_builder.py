@@ -14,14 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .external_release400_error import ExternalRelease400Error
-    from .external_release403_error import ExternalRelease403Error
-    from .external_release404_error import ExternalRelease404Error
-    from .external_release409_error import ExternalRelease409Error
-    from .external_release422_error import ExternalRelease422Error
-    from .external_release429_error import ExternalRelease429Error
-    from .external_release4_x_x_error import ExternalRelease4XXError
-    from .external_release5_x_x_error import ExternalRelease5XXError
+    from .....models.error_response import ErrorResponse
     from .external_release_post_request_body import ExternalReleasePostRequestBody
     from .external_release_post_response import ExternalReleasePostResponse
 
@@ -50,24 +43,16 @@ class ExternalReleaseRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .external_release400_error import ExternalRelease400Error
-        from .external_release403_error import ExternalRelease403Error
-        from .external_release404_error import ExternalRelease404Error
-        from .external_release409_error import ExternalRelease409Error
-        from .external_release422_error import ExternalRelease422Error
-        from .external_release429_error import ExternalRelease429Error
-        from .external_release4_x_x_error import ExternalRelease4XXError
-        from .external_release5_x_x_error import ExternalRelease5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": ExternalRelease400Error,
-            "403": ExternalRelease403Error,
-            "404": ExternalRelease404Error,
-            "409": ExternalRelease409Error,
-            "422": ExternalRelease422Error,
-            "429": ExternalRelease429Error,
-            "4XX": ExternalRelease4XXError,
-            "5XX": ExternalRelease5XXError,
+            "400": ErrorResponse,
+            "403": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "422": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

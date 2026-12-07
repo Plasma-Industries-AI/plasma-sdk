@@ -16,15 +16,11 @@ from uuid import UUID
 from warnings import warn
 
 if TYPE_CHECKING:
+    from ...models.error_response import ErrorResponse
     from .by_external_id.by_external_id_request_builder import ByExternalIdRequestBuilder
     from .get_archived_query_parameter_type import GetArchivedQueryParameterType
     from .get_sort_query_parameter_type import GetSortQueryParameterType
     from .item.item_request_builder import ItemRequestBuilder
-    from .work_instructions400_error import WorkInstructions400Error
-    from .work_instructions409_error import WorkInstructions409Error
-    from .work_instructions429_error import WorkInstructions429Error
-    from .work_instructions4_x_x_error import WorkInstructions4XXError
-    from .work_instructions5_x_x_error import WorkInstructions5XXError
     from .work_instructions_get_response import WorkInstructionsGetResponse
     from .work_instructions_post_request_body import WorkInstructionsPostRequestBody
     from .work_instructions_post_response import WorkInstructionsPostResponse
@@ -65,16 +61,11 @@ class WorkInstructionsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .work_instructions400_error import WorkInstructions400Error
-        from .work_instructions409_error import WorkInstructions409Error
-        from .work_instructions429_error import WorkInstructions429Error
-        from .work_instructions4_x_x_error import WorkInstructions4XXError
-        from .work_instructions5_x_x_error import WorkInstructions5XXError
+        from ...models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": WorkInstructions429Error,
-            "4XX": WorkInstructions4XXError,
-            "5XX": WorkInstructions5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -94,18 +85,13 @@ class WorkInstructionsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .work_instructions400_error import WorkInstructions400Error
-        from .work_instructions409_error import WorkInstructions409Error
-        from .work_instructions429_error import WorkInstructions429Error
-        from .work_instructions4_x_x_error import WorkInstructions4XXError
-        from .work_instructions5_x_x_error import WorkInstructions5XXError
+        from ...models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": WorkInstructions400Error,
-            "409": WorkInstructions409Error,
-            "429": WorkInstructions429Error,
-            "4XX": WorkInstructions4XXError,
-            "5XX": WorkInstructions5XXError,
+            "400": ErrorResponse,
+            "409": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

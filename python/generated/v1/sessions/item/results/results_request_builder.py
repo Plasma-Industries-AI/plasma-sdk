@@ -14,11 +14,9 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
+    from .....models.error_response import ErrorResponse
     from .evidence.evidence_request_builder import EvidenceRequestBuilder
     from .findings.findings_request_builder import FindingsRequestBuilder
-    from .results429_error import Results429Error
-    from .results4_x_x_error import Results4XXError
-    from .results5_x_x_error import Results5XXError
     from .results_get_response import ResultsGetResponse
 
 class ResultsRequestBuilder(BaseRequestBuilder):
@@ -43,14 +41,11 @@ class ResultsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .results429_error import Results429Error
-        from .results4_x_x_error import Results4XXError
-        from .results5_x_x_error import Results5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Results429Error,
-            "4XX": Results4XXError,
-            "5XX": Results5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

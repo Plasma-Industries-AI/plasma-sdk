@@ -14,14 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .archive400_error import Archive400Error
-    from .archive404_error import Archive404Error
-    from .archive409_error import Archive409Error
-    from .archive412_error import Archive412Error
-    from .archive428_error import Archive428Error
-    from .archive429_error import Archive429Error
-    from .archive4_x_x_error import Archive4XXError
-    from .archive5_x_x_error import Archive5XXError
+    from .....models.error_response import ErrorResponse
     from .archive_post_response import ArchivePostResponse
 
 class ArchiveRequestBuilder(BaseRequestBuilder):
@@ -46,24 +39,16 @@ class ArchiveRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             request_configuration
         )
-        from .archive400_error import Archive400Error
-        from .archive404_error import Archive404Error
-        from .archive409_error import Archive409Error
-        from .archive412_error import Archive412Error
-        from .archive428_error import Archive428Error
-        from .archive429_error import Archive429Error
-        from .archive4_x_x_error import Archive4XXError
-        from .archive5_x_x_error import Archive5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": Archive400Error,
-            "404": Archive404Error,
-            "409": Archive409Error,
-            "412": Archive412Error,
-            "428": Archive428Error,
-            "429": Archive429Error,
-            "4XX": Archive4XXError,
-            "5XX": Archive5XXError,
+            "400": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "412": ErrorResponse,
+            "428": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

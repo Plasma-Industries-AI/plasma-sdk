@@ -15,9 +15,7 @@ from uuid import UUID
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .attachments429_error import Attachments429Error
-    from .attachments4_x_x_error import Attachments4XXError
-    from .attachments5_x_x_error import Attachments5XXError
+    from .....models.error_response import ErrorResponse
     from .attachments_get_response import AttachmentsGetResponse
     from .item.with_attachment_item_request_builder import WithAttachmentItemRequestBuilder
     from .presign.presign_request_builder import PresignRequestBuilder
@@ -58,14 +56,11 @@ class AttachmentsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .attachments429_error import Attachments429Error
-        from .attachments4_x_x_error import Attachments4XXError
-        from .attachments5_x_x_error import Attachments5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Attachments429Error,
-            "4XX": Attachments4XXError,
-            "5XX": Attachments5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
