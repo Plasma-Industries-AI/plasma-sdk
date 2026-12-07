@@ -4,7 +4,7 @@ Start with the [.NET, Python, and TypeScript quickstarts](docs/quickstart.md) or
 
 The pinned public API description lives at `spec/openapi.v1.json`. Kiota generates the C#, Python, and TypeScript clients under each language's `generated/` directory. Handwritten code belongs in `helpers/`.
 
-Install the Kiota version in `generators/kiota.version` and make `kiota` and `jq` available on your PATH. Regenerate after updating the spec with `bash generators/generate.sh`. The generated clients require a request adapter configured with the API base URL.
+Install the Kiota version in `generators/kiota.version` and make `kiota` and `jq` available on your PATH. Regenerate after updating the spec with `bash generators/generate.sh` and `python3 generators/error-reference.py`. The generated clients require a request adapter configured with the API base URL.
 
 CI checks that the generated trees match the pinned spec. Run `python3 -m unittest discover -s tests -v` to exercise the sync and regeneration pipeline locally.
 

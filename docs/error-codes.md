@@ -4,6 +4,8 @@ Generated from the [v1 OpenAPI spec](../spec/openapi.v1.json).
 
 When a response has no Plasma error envelope, such as a redirect or a gateway HTML page, the SDK error code is empty. Python uses `None`, TypeScript uses `undefined`, and .NET uses `null`. Use the HTTP status to handle these responses.
 
+The table lists typical statuses and default messages. At runtime, `internal_error` can use any 5xx status except 503, `http_error` uses the HTTP reason phrase, and `payload_too_large` can name the route's body limit.
+
 | Code | HTTP status | Message |
 | --- | --- | --- |
 | `api_disabled` | 403 | API access is disabled |

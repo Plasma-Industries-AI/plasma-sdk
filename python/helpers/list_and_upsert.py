@@ -26,12 +26,13 @@ async def main(external_id: str) -> None:
         print("Upserted", created.value.id)
 
         query = ChangesRequestBuilder.ChangesRequestBuilderGetQueryParameters(
-            cursor=os.environ.get("PLASMA_CHANGE_CURSOR")
+            cursor=os.environ.get("PLASMA_CHANGE_CURSOR") or None
         )
         changes = await client.v1.changes.get(RequestConfiguration(query_parameters=query))
         if changes is None:
             raise RuntimeError("The change feed response was empty.")
-        print(f"Changes: {len(changes.data or [])}. More: {changes.has_more}. Next cursor: {changes.next_cursor}")
+        next_cursor = changes.next_cursor or "(none)"
+        print(f"Changes: {len(changes.data or [])}. More: {changes.has_more}. Next cursor: {next_cursor}")
 
 
 if __name__ == "__main__":

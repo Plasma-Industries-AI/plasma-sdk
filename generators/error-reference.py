@@ -6,22 +6,25 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = "x-plasma-error-codes"
+HTTP_ERROR_CLASSES = ("4xx", "5xx")
+ERROR_CODE_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
 
 
-def display_status(entry, code):
+def display_status(entry: dict[str, object], code: str) -> str:
     status_class = entry.get("status_class")
-    if "status_class" in entry and status_class not in ("4xx", "5xx"):
+    if "status_class" in entry and status_class not in HTTP_ERROR_CLASSES:
         raise ValueError(f"Invalid status_class for {code}: {status_class!r}")
     if "status" not in entry and status_class is not None:
-        return status_class
+        return str(status_class)
     status = entry.get("status")
     if type(status) is not int or not 400 <= status < 600:
         raise ValueError(f"Invalid status for {code}: {status!r}")
     return str(status)
 
 
-def render_reference(spec):
-    catalog = spec.get("components", {}).get(CATALOG)
+def render_reference(spec: dict[str, object]) -> str:
+    components = spec.get("components")
+    catalog = components.get(CATALOG) if isinstance(components, dict) else None
     if not isinstance(catalog, list) or not catalog:
         raise ValueError(f"OpenAPI spec must supply a nonempty components.{CATALOG}")
 
@@ -30,7 +33,7 @@ def render_reference(spec):
         if not isinstance(entry, dict):
             raise ValueError("Expected an object in the error catalog")
         code, message = entry.get("code"), entry.get("message")
-        if not isinstance(code, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", code):
+        if not isinstance(code, str) or not ERROR_CODE_PATTERN.fullmatch(code):
             raise ValueError(f"Invalid error code {code!r}")
         if code in rows:
             raise ValueError(f"Duplicate error code {code}")
@@ -50,6 +53,10 @@ def render_reference(spec):
         "and .NET uses `null`. "
         "Use the HTTP status to handle these responses.",
         "",
+        "The table lists typical statuses and default messages. "
+        "At runtime, `internal_error` can use any 5xx status except 503, "
+        "`http_error` uses the HTTP reason phrase, and `payload_too_large` can name the route's body limit.",
+        "",
         "| Code | HTTP status | Message |",
         "| --- | --- | --- |",
         *(rows[code] for code in sorted(rows)),
@@ -57,7 +64,7 @@ def render_reference(spec):
     ])
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Generate the public API error reference.")
     parser.add_argument("--spec", type=Path, default=ROOT / "spec/openapi.v1.json")
     parser.add_argument("--output", type=Path, default=ROOT / "docs/error-codes.md")

@@ -50,6 +50,8 @@ jobs:
         run: |
           if jq -e '(.components // {}) | has("x-plasma-error-codes")' spec/openapi.v1.json >/dev/null; then
             python3 generators/error-reference.py
+          else
+            echo '::warning::The spec is missing components.x-plasma-error-codes. The PR error-reference check will fail.'
           fi
       - name: Check for drift or an existing sync PR
         id: diff
