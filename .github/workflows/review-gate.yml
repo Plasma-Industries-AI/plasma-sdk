@@ -1,3 +1,4 @@
+# The public SDK requires review for forks and non-writers, unlike the plasma-bff copy.
 name: review-gate
 
 on:
