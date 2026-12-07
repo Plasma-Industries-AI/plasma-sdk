@@ -1,0 +1,11 @@
+{
+  "data": [
+    {"external_id": "new-part", "difference": "missing_in_plasma", "apply_error": "invalid_part"},
+    {"external_id": "changed-part", "difference": "different", "changed_fields": ["name", "description"]},
+    {"external_id": "obsolete-part", "difference": "missing_in_source", "retirement": {"status": "retired"}},
+    {"external_id": "retained-part", "difference": "missing_in_source", "retirement": {"status": "not_retired"}},
+    {"external_id": "failed-part", "difference": "missing_in_source", "retirement": {"status": "retirement_error", "error_code": "retirement_failed"}}
+  ],
+  "has_more": true,
+  "next_cursor": "opaque-next-page"
+}
