@@ -1,25 +1,25 @@
 from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from kiota_abstractions.serialization import ComposedTypeWrapper, Parsable, ParseNode, ParseNodeHelper, SerializationWriter
+from kiota_abstractions.serialization import ComposedTypeWrapper, Parsable, ParseNode, SerializationWriter
 from typing import Any, Optional, TYPE_CHECKING, Union
 
 if TYPE_CHECKING:
-    from .report_get_response_data_member1 import ReportGetResponse_dataMember1
-    from .report_get_response_data_member2 import ReportGetResponse_dataMember2
-    from .report_get_response_data_member3 import ReportGetResponse_dataMember3
+    from .....models.reconciliation_difference_different import ReconciliationDifferenceDifferent
+    from .....models.reconciliation_difference_missing_in_plasma import ReconciliationDifferenceMissingInPlasma
+    from .....models.reconciliation_difference_missing_in_source import ReconciliationDifferenceMissingInSource
 
 @dataclass
 class ReportGetResponse_data(ComposedTypeWrapper, Parsable):
     """
-    Composed type wrapper for classes ReportGetResponse_dataMember1, ReportGetResponse_dataMember2, ReportGetResponse_dataMember3
+    Composed type wrapper for classes ReconciliationDifferenceDifferent, ReconciliationDifferenceMissingInPlasma, ReconciliationDifferenceMissingInSource
     """
-    # Composed type representation for type ReportGetResponse_dataMember1
-    report_get_response_data_member1: Optional[ReportGetResponse_dataMember1] = None
-    # Composed type representation for type ReportGetResponse_dataMember2
-    report_get_response_data_member2: Optional[ReportGetResponse_dataMember2] = None
-    # Composed type representation for type ReportGetResponse_dataMember3
-    report_get_response_data_member3: Optional[ReportGetResponse_dataMember3] = None
+    # Composed type representation for type ReconciliationDifferenceDifferent
+    reconciliation_difference_different: Optional[ReconciliationDifferenceDifferent] = None
+    # Composed type representation for type ReconciliationDifferenceMissingInPlasma
+    reconciliation_difference_missing_in_plasma: Optional[ReconciliationDifferenceMissingInPlasma] = None
+    # Composed type representation for type ReconciliationDifferenceMissingInSource
+    reconciliation_difference_missing_in_source: Optional[ReconciliationDifferenceMissingInSource] = None
     
     @staticmethod
     def create_from_discriminator_value(parse_node: ParseNode) -> ReportGetResponse_data:
@@ -30,16 +30,24 @@ class ReportGetResponse_data(ComposedTypeWrapper, Parsable):
         """
         if parse_node is None:
             raise TypeError("parse_node cannot be null.")
+        try:
+            child_node = parse_node.get_child_node("difference")
+            mapping_value = child_node.get_str_value() if child_node else None
+        except AttributeError:
+            mapping_value = None
         result = ReportGetResponse_data()
-        from .report_get_response_data_member1 import ReportGetResponse_dataMember1
+        if mapping_value and mapping_value.casefold() == "different".casefold():
+            from .....models.reconciliation_difference_different import ReconciliationDifferenceDifferent
 
-        result.report_get_response_data_member1 = ReportGetResponse_dataMember1()
-        from .report_get_response_data_member2 import ReportGetResponse_dataMember2
+            result.reconciliation_difference_different = ReconciliationDifferenceDifferent()
+        elif mapping_value and mapping_value.casefold() == "missing_in_plasma".casefold():
+            from .....models.reconciliation_difference_missing_in_plasma import ReconciliationDifferenceMissingInPlasma
 
-        result.report_get_response_data_member2 = ReportGetResponse_dataMember2()
-        from .report_get_response_data_member3 import ReportGetResponse_dataMember3
+            result.reconciliation_difference_missing_in_plasma = ReconciliationDifferenceMissingInPlasma()
+        elif mapping_value and mapping_value.casefold() == "missing_in_source".casefold():
+            from .....models.reconciliation_difference_missing_in_source import ReconciliationDifferenceMissingInSource
 
-        result.report_get_response_data_member3 = ReportGetResponse_dataMember3()
+            result.reconciliation_difference_missing_in_source = ReconciliationDifferenceMissingInSource()
         return result
     
     def get_field_deserializers(self,) -> dict[str, Callable[[ParseNode], None]]:
@@ -47,12 +55,16 @@ class ReportGetResponse_data(ComposedTypeWrapper, Parsable):
         The deserialization information for the current model
         Returns: dict[str, Callable[[ParseNode], None]]
         """
-        from .report_get_response_data_member1 import ReportGetResponse_dataMember1
-        from .report_get_response_data_member2 import ReportGetResponse_dataMember2
-        from .report_get_response_data_member3 import ReportGetResponse_dataMember3
+        from .....models.reconciliation_difference_different import ReconciliationDifferenceDifferent
+        from .....models.reconciliation_difference_missing_in_plasma import ReconciliationDifferenceMissingInPlasma
+        from .....models.reconciliation_difference_missing_in_source import ReconciliationDifferenceMissingInSource
 
-        if self.report_get_response_data_member1 or self.report_get_response_data_member2 or self.report_get_response_data_member3:
-            return ParseNodeHelper.merge_deserializers_for_intersection_wrapper(self.report_get_response_data_member1, self.report_get_response_data_member2, self.report_get_response_data_member3)
+        if self.reconciliation_difference_different:
+            return self.reconciliation_difference_different.get_field_deserializers()
+        if self.reconciliation_difference_missing_in_plasma:
+            return self.reconciliation_difference_missing_in_plasma.get_field_deserializers()
+        if self.reconciliation_difference_missing_in_source:
+            return self.reconciliation_difference_missing_in_source.get_field_deserializers()
         return {}
     
     def serialize(self,writer: SerializationWriter) -> None:
@@ -63,6 +75,11 @@ class ReportGetResponse_data(ComposedTypeWrapper, Parsable):
         """
         if writer is None:
             raise TypeError("writer cannot be null.")
-        writer.write_object_value(None, self.report_get_response_data_member1, self.report_get_response_data_member2, self.report_get_response_data_member3)
+        if self.reconciliation_difference_different is not None:
+            writer.write_object_value(None, self.reconciliation_difference_different)
+        elif self.reconciliation_difference_missing_in_plasma is not None:
+            writer.write_object_value(None, self.reconciliation_difference_missing_in_plasma)
+        elif self.reconciliation_difference_missing_in_source is not None:
+            writer.write_object_value(None, self.reconciliation_difference_missing_in_source)
     
 

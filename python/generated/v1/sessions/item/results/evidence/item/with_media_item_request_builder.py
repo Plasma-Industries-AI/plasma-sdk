@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .with_media429_error import WithMedia429Error
-    from .with_media4_x_x_error import WithMedia4XXError
-    from .with_media5_x_x_error import WithMedia5XXError
+    from .......models.error_response import ErrorResponse
     from .with_media_get_response import WithMediaGetResponse
 
 class WithMediaItemRequestBuilder(BaseRequestBuilder):
@@ -41,14 +39,11 @@ class WithMediaItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .with_media429_error import WithMedia429Error
-        from .with_media4_x_x_error import WithMedia4XXError
-        from .with_media5_x_x_error import WithMedia5XXError
+        from .......models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": WithMedia429Error,
-            "4XX": WithMedia4XXError,
-            "5XX": WithMedia5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

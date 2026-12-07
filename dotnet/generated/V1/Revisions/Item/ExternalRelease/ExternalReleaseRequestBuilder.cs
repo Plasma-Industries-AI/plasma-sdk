@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using Plasma.Sdk.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -39,14 +40,13 @@ namespace Plasma.Sdk.V1.Revisions.Item.ExternalRelease
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease400Error">When receiving a 400 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease403Error">When receiving a 403 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease404Error">When receiving a 404 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease409Error">When receiving a 409 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease422Error">When receiving a 422 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 400 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 403 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 404 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 409 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 422 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalReleasePostResponse?> PostAsExternalReleasePostResponseAsync(global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalReleasePostRequestBody body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -60,14 +60,13 @@ namespace Plasma.Sdk.V1.Revisions.Item.ExternalRelease
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "400", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease400Error.CreateFromDiscriminatorValue },
-                { "403", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease403Error.CreateFromDiscriminatorValue },
-                { "404", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease404Error.CreateFromDiscriminatorValue },
-                { "409", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease409Error.CreateFromDiscriminatorValue },
-                { "422", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease422Error.CreateFromDiscriminatorValue },
-                { "429", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease5XXError.CreateFromDiscriminatorValue },
+                { "400", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "403", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "404", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "409", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "422", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalReleasePostResponse>(requestInfo, global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalReleasePostResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -78,14 +77,13 @@ namespace Plasma.Sdk.V1.Revisions.Item.ExternalRelease
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease400Error">When receiving a 400 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease403Error">When receiving a 403 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease404Error">When receiving a 404 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease409Error">When receiving a 409 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease422Error">When receiving a 422 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 400 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 403 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 404 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 409 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 422 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
         [Obsolete("This method is obsolete. Use PostAsExternalReleasePostResponseAsync instead.")]
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -100,14 +98,13 @@ namespace Plasma.Sdk.V1.Revisions.Item.ExternalRelease
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "400", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease400Error.CreateFromDiscriminatorValue },
-                { "403", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease403Error.CreateFromDiscriminatorValue },
-                { "404", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease404Error.CreateFromDiscriminatorValue },
-                { "409", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease409Error.CreateFromDiscriminatorValue },
-                { "422", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease422Error.CreateFromDiscriminatorValue },
-                { "429", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalRelease5XXError.CreateFromDiscriminatorValue },
+                { "400", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "403", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "404", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "409", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "422", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalReleaseResponse>(requestInfo, global::Plasma.Sdk.V1.Revisions.Item.ExternalRelease.ExternalReleaseResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }

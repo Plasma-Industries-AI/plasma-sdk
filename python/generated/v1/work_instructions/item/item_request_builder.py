@@ -14,16 +14,9 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
+    from ....models.error_response import ErrorResponse
     from .archive.archive_request_builder import ArchiveRequestBuilder
     from .attachments.attachments_request_builder import AttachmentsRequestBuilder
-    from .five_x_x_error import FiveXXError
-    from .four_one_two_error import FourOneTwoError
-    from .four_two_eight_error import FourTwoEightError
-    from .four_two_nine_error import FourTwoNineError
-    from .four_x_x_error import FourXXError
-    from .four_zero_four_error import FourZeroFourError
-    from .four_zero_nine_error import FourZeroNineError
-    from .four_zero_zero_error import FourZeroZeroError
     from .get_response import GetResponse
     from .patch_request_body import PatchRequestBody
     from .patch_response import PatchResponse
@@ -51,20 +44,12 @@ class ItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .five_x_x_error import FiveXXError
-        from .four_one_two_error import FourOneTwoError
-        from .four_two_eight_error import FourTwoEightError
-        from .four_two_nine_error import FourTwoNineError
-        from .four_x_x_error import FourXXError
-        from .four_zero_four_error import FourZeroFourError
-        from .four_zero_nine_error import FourZeroNineError
-        from .four_zero_zero_error import FourZeroZeroError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "404": FourZeroFourError,
-            "429": FourTwoNineError,
-            "4XX": FourXXError,
-            "5XX": FiveXXError,
+            "404": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -84,24 +69,16 @@ class ItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_patch_request_information(
             body, request_configuration
         )
-        from .five_x_x_error import FiveXXError
-        from .four_one_two_error import FourOneTwoError
-        from .four_two_eight_error import FourTwoEightError
-        from .four_two_nine_error import FourTwoNineError
-        from .four_x_x_error import FourXXError
-        from .four_zero_four_error import FourZeroFourError
-        from .four_zero_nine_error import FourZeroNineError
-        from .four_zero_zero_error import FourZeroZeroError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": FourZeroZeroError,
-            "404": FourZeroFourError,
-            "409": FourZeroNineError,
-            "412": FourOneTwoError,
-            "428": FourTwoEightError,
-            "429": FourTwoNineError,
-            "4XX": FourXXError,
-            "5XX": FiveXXError,
+            "400": ErrorResponse,
+            "404": ErrorResponse,
+            "409": ErrorResponse,
+            "412": ErrorResponse,
+            "428": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

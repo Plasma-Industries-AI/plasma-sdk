@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .download429_error import Download429Error
-    from .download4_x_x_error import Download4XXError
-    from .download5_x_x_error import Download5XXError
+    from .......models.error_response import ErrorResponse
     from .download_get_response import DownloadGetResponse
 
 class DownloadRequestBuilder(BaseRequestBuilder):
@@ -41,14 +39,11 @@ class DownloadRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .download429_error import Download429Error
-        from .download4_x_x_error import Download4XXError
-        from .download5_x_x_error import Download5XXError
+        from .......models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Download429Error,
-            "4XX": Download4XXError,
-            "5XX": Download5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

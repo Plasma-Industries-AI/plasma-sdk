@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .presign429_error import Presign429Error
-    from .presign4_x_x_error import Presign4XXError
-    from .presign5_x_x_error import Presign5XXError
+    from ......models.error_response import ErrorResponse
     from .presign_post_request_body import PresignPostRequestBody
     from .presign_post_response import PresignPostResponse
 
@@ -45,14 +43,11 @@ class PresignRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .presign429_error import Presign429Error
-        from .presign4_x_x_error import Presign4XXError
-        from .presign5_x_x_error import Presign5XXError
+        from ......models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Presign429Error,
-            "4XX": Presign4XXError,
-            "5XX": Presign5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

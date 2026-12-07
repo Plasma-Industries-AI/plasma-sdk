@@ -14,10 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .cancel404_error import Cancel404Error
-    from .cancel429_error import Cancel429Error
-    from .cancel4_x_x_error import Cancel4XXError
-    from .cancel5_x_x_error import Cancel5XXError
+    from .....models.error_response import ErrorResponse
     from .cancel_post_response import CancelPostResponse
 
 class CancelRequestBuilder(BaseRequestBuilder):
@@ -42,16 +39,12 @@ class CancelRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             request_configuration
         )
-        from .cancel404_error import Cancel404Error
-        from .cancel429_error import Cancel429Error
-        from .cancel4_x_x_error import Cancel4XXError
-        from .cancel5_x_x_error import Cancel5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "404": Cancel404Error,
-            "429": Cancel429Error,
-            "4XX": Cancel4XXError,
-            "5XX": Cancel5XXError,
+            "404": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

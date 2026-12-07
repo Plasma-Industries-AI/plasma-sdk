@@ -14,10 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .bom422_error import Bom422Error
-    from .bom429_error import Bom429Error
-    from .bom4_x_x_error import Bom4XXError
-    from .bom5_x_x_error import Bom5XXError
+    from .....models.error_response import ErrorResponse
     from .bom_get_response import BomGetResponse
     from .bom_put_request_body import BomPutRequestBody
     from .bom_put_response import BomPutResponse
@@ -44,15 +41,11 @@ class BomRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .bom422_error import Bom422Error
-        from .bom429_error import Bom429Error
-        from .bom4_x_x_error import Bom4XXError
-        from .bom5_x_x_error import Bom5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Bom429Error,
-            "4XX": Bom4XXError,
-            "5XX": Bom5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -72,16 +65,12 @@ class BomRequestBuilder(BaseRequestBuilder):
         request_info = self.to_put_request_information(
             body, request_configuration
         )
-        from .bom422_error import Bom422Error
-        from .bom429_error import Bom429Error
-        from .bom4_x_x_error import Bom4XXError
-        from .bom5_x_x_error import Bom5XXError
+        from .....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "422": Bom422Error,
-            "429": Bom429Error,
-            "4XX": Bom4XXError,
-            "5XX": Bom5XXError,
+            "422": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

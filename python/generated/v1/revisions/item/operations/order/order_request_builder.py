@@ -14,9 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .order429_error import Order429Error
-    from .order4_x_x_error import Order4XXError
-    from .order5_x_x_error import Order5XXError
+    from ......models.error_response import ErrorResponse
     from .order_put_request_body import OrderPutRequestBody
     from .order_put_response import OrderPutResponse
 
@@ -45,14 +43,11 @@ class OrderRequestBuilder(BaseRequestBuilder):
         request_info = self.to_put_request_information(
             body, request_configuration
         )
-        from .order429_error import Order429Error
-        from .order4_x_x_error import Order4XXError
-        from .order5_x_x_error import Order5XXError
+        from ......models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "429": Order429Error,
-            "4XX": Order4XXError,
-            "5XX": Order5XXError,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

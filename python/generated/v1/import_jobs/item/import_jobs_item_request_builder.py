@@ -14,12 +14,9 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
+    from ....models.error_response import ErrorResponse
     from .cancel.cancel_request_builder import CancelRequestBuilder
     from .failed_rows.failed_rows_request_builder import FailedRowsRequestBuilder
-    from .import_jobs404_error import ImportJobs404Error
-    from .import_jobs429_error import ImportJobs429Error
-    from .import_jobs4_x_x_error import ImportJobs4XXError
-    from .import_jobs5_x_x_error import ImportJobs5XXError
     from .import_jobs_get_response import ImportJobsGetResponse
     from .report.report_request_builder import ReportRequestBuilder
 
@@ -45,16 +42,12 @@ class ImportJobsItemRequestBuilder(BaseRequestBuilder):
         request_info = self.to_get_request_information(
             request_configuration
         )
-        from .import_jobs404_error import ImportJobs404Error
-        from .import_jobs429_error import ImportJobs429Error
-        from .import_jobs4_x_x_error import ImportJobs4XXError
-        from .import_jobs5_x_x_error import ImportJobs5XXError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "404": ImportJobs404Error,
-            "429": ImportJobs429Error,
-            "4XX": ImportJobs4XXError,
-            "5XX": ImportJobs5XXError,
+            "404": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

@@ -14,13 +14,7 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .by_external_id400_error import ByExternalId400Error
-    from .by_external_id409_error import ByExternalId409Error
-    from .by_external_id412_error import ByExternalId412Error
-    from .by_external_id428_error import ByExternalId428Error
-    from .by_external_id429_error import ByExternalId429Error
-    from .by_external_id4_x_x_error import ByExternalId4XXError
-    from .by_external_id5_x_x_error import ByExternalId5XXError
+    from ....models.error_response import ErrorResponse
     from .by_external_id_put_request_body import ByExternalIdPutRequestBody
     from .by_external_id_put_response import ByExternalIdPutResponse
 
@@ -49,22 +43,15 @@ class ByExternalIdRequestBuilder(BaseRequestBuilder):
         request_info = self.to_put_request_information(
             body, request_configuration
         )
-        from .by_external_id400_error import ByExternalId400Error
-        from .by_external_id409_error import ByExternalId409Error
-        from .by_external_id412_error import ByExternalId412Error
-        from .by_external_id428_error import ByExternalId428Error
-        from .by_external_id429_error import ByExternalId429Error
-        from .by_external_id4_x_x_error import ByExternalId4XXError
-        from .by_external_id5_x_x_error import ByExternalId5XXError
+        from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": ByExternalId400Error,
-            "409": ByExternalId409Error,
-            "412": ByExternalId412Error,
-            "428": ByExternalId428Error,
-            "429": ByExternalId429Error,
-            "4XX": ByExternalId4XXError,
-            "5XX": ByExternalId5XXError,
+            "400": ErrorResponse,
+            "409": ErrorResponse,
+            "412": ErrorResponse,
+            "428": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 

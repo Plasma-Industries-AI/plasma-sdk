@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using Plasma.Sdk.Models;
 using Plasma.Sdk.V1.Parts.Item.Archive;
 using Plasma.Sdk.V1.Parts.Item.Revisions;
 using Plasma.Sdk.V1.Parts.Item.Unarchive;
@@ -56,9 +57,8 @@ namespace Plasma.Sdk.V1.Parts.Item
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Parts.Item.PartsGetResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Plasma.Sdk.V1.Parts.Item.PartsGetResponse?> GetAsPartsGetResponseAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -71,9 +71,8 @@ namespace Plasma.Sdk.V1.Parts.Item
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "429", global::Plasma.Sdk.V1.Parts.Item.Parts429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.Parts.Item.Parts4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.Parts.Item.Parts5XXError.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Parts.Item.PartsGetResponse>(requestInfo, global::Plasma.Sdk.V1.Parts.Item.PartsGetResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -83,9 +82,8 @@ namespace Plasma.Sdk.V1.Parts.Item
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Parts.Item.PartsResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
         [Obsolete("This method is obsolete. Use GetAsPartsGetResponseAsync instead.")]
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -99,9 +97,8 @@ namespace Plasma.Sdk.V1.Parts.Item
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "429", global::Plasma.Sdk.V1.Parts.Item.Parts429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.Parts.Item.Parts4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.Parts.Item.Parts5XXError.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Parts.Item.PartsResponse>(requestInfo, global::Plasma.Sdk.V1.Parts.Item.PartsResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -112,14 +109,13 @@ namespace Plasma.Sdk.V1.Parts.Item
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts400Error">When receiving a 400 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts404Error">When receiving a 404 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts409Error">When receiving a 409 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts412Error">When receiving a 412 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts428Error">When receiving a 428 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 400 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 404 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 409 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 412 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 428 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Plasma.Sdk.V1.Parts.Item.PartsPatchResponse?> PatchAsPartsPatchResponseAsync(global::Plasma.Sdk.V1.Parts.Item.PartsPatchRequestBody body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -133,14 +129,13 @@ namespace Plasma.Sdk.V1.Parts.Item
             var requestInfo = ToPatchRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "400", global::Plasma.Sdk.V1.Parts.Item.Parts400Error.CreateFromDiscriminatorValue },
-                { "404", global::Plasma.Sdk.V1.Parts.Item.Parts404Error.CreateFromDiscriminatorValue },
-                { "409", global::Plasma.Sdk.V1.Parts.Item.Parts409Error.CreateFromDiscriminatorValue },
-                { "412", global::Plasma.Sdk.V1.Parts.Item.Parts412Error.CreateFromDiscriminatorValue },
-                { "428", global::Plasma.Sdk.V1.Parts.Item.Parts428Error.CreateFromDiscriminatorValue },
-                { "429", global::Plasma.Sdk.V1.Parts.Item.Parts429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.Parts.Item.Parts4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.Parts.Item.Parts5XXError.CreateFromDiscriminatorValue },
+                { "400", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "404", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "409", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "412", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "428", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Parts.Item.PartsPatchResponse>(requestInfo, global::Plasma.Sdk.V1.Parts.Item.PartsPatchResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -151,14 +146,13 @@ namespace Plasma.Sdk.V1.Parts.Item
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts400Error">When receiving a 400 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts404Error">When receiving a 404 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts409Error">When receiving a 409 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts412Error">When receiving a 412 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts428Error">When receiving a 428 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts429Error">When receiving a 429 status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts4XXError">When receiving a 4XX status code</exception>
-        /// <exception cref="global::Plasma.Sdk.V1.Parts.Item.Parts5XXError">When receiving a 5XX status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 400 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 404 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 409 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 412 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 428 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
         [Obsolete("This method is obsolete. Use PatchAsPartsPatchResponseAsync instead.")]
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -173,14 +167,13 @@ namespace Plasma.Sdk.V1.Parts.Item
             var requestInfo = ToPatchRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
-                { "400", global::Plasma.Sdk.V1.Parts.Item.Parts400Error.CreateFromDiscriminatorValue },
-                { "404", global::Plasma.Sdk.V1.Parts.Item.Parts404Error.CreateFromDiscriminatorValue },
-                { "409", global::Plasma.Sdk.V1.Parts.Item.Parts409Error.CreateFromDiscriminatorValue },
-                { "412", global::Plasma.Sdk.V1.Parts.Item.Parts412Error.CreateFromDiscriminatorValue },
-                { "428", global::Plasma.Sdk.V1.Parts.Item.Parts428Error.CreateFromDiscriminatorValue },
-                { "429", global::Plasma.Sdk.V1.Parts.Item.Parts429Error.CreateFromDiscriminatorValue },
-                { "4XX", global::Plasma.Sdk.V1.Parts.Item.Parts4XXError.CreateFromDiscriminatorValue },
-                { "5XX", global::Plasma.Sdk.V1.Parts.Item.Parts5XXError.CreateFromDiscriminatorValue },
+                { "400", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "404", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "409", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "412", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "428", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Parts.Item.PartsResponse>(requestInfo, global::Plasma.Sdk.V1.Parts.Item.PartsResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }

@@ -15,13 +15,7 @@ from uuid import UUID
 from warnings import warn
 
 if TYPE_CHECKING:
-    from .import_jobs400_error import ImportJobs400Error
-    from .import_jobs409_error import ImportJobs409Error
-    from .import_jobs413_error import ImportJobs413Error
-    from .import_jobs422_error import ImportJobs422Error
-    from .import_jobs429_error import ImportJobs429Error
-    from .import_jobs4_x_x_error import ImportJobs4XXError
-    from .import_jobs5_x_x_error import ImportJobs5XXError
+    from ...models.error_response import ErrorResponse
     from .import_jobs_post_request_body import ImportJobsPostRequestBody
     from .import_jobs_post_response import ImportJobsPostResponse
     from .item.import_jobs_item_request_builder import ImportJobsItemRequestBuilder
@@ -55,7 +49,7 @@ class ImportJobsRequestBuilder(BaseRequestBuilder):
     
     async def post(self,body: ImportJobsPostRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[ImportJobsPostResponse]:
         """
-        Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For a reconciliation report, set kind=reconcile and dry_run=true. Use one record_type and send payload objects with external_id and fields. To report against an empty snapshot, send one typed row with payload=null.
+        Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
         param body: The request body
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: Optional[ImportJobsPostResponse]
@@ -65,22 +59,15 @@ class ImportJobsRequestBuilder(BaseRequestBuilder):
         request_info = self.to_post_request_information(
             body, request_configuration
         )
-        from .import_jobs400_error import ImportJobs400Error
-        from .import_jobs409_error import ImportJobs409Error
-        from .import_jobs413_error import ImportJobs413Error
-        from .import_jobs422_error import ImportJobs422Error
-        from .import_jobs429_error import ImportJobs429Error
-        from .import_jobs4_x_x_error import ImportJobs4XXError
-        from .import_jobs5_x_x_error import ImportJobs5XXError
+        from ...models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
-            "400": ImportJobs400Error,
-            "409": ImportJobs409Error,
-            "413": ImportJobs413Error,
-            "422": ImportJobs422Error,
-            "429": ImportJobs429Error,
-            "4XX": ImportJobs4XXError,
-            "5XX": ImportJobs5XXError,
+            "400": ErrorResponse,
+            "409": ErrorResponse,
+            "413": ErrorResponse,
+            "422": ErrorResponse,
+            "429": ErrorResponse,
+            "XXX": ErrorResponse,
         }
         if not self.request_adapter:
             raise Exception("Http core is null") 
@@ -90,7 +77,7 @@ class ImportJobsRequestBuilder(BaseRequestBuilder):
     
     def to_post_request_information(self,body: ImportJobsPostRequestBody, request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
         """
-        Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For a reconciliation report, set kind=reconcile and dry_run=true. Use one record_type and send payload objects with external_id and fields. To report against an empty snapshot, send one typed row with payload=null.
+        Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
         param body: The request body
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: RequestInformation
