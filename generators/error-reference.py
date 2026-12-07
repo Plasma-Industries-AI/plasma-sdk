@@ -47,7 +47,7 @@ def render_reference(spec):
         "",
         "When a response has no Plasma error envelope, such as a redirect or a gateway HTML page, "
         "the SDK error code is empty. Python uses `None`, TypeScript uses `undefined`, "
-        "and .NET uses `null` in SDK versions that include the envelope handling update. "
+        "and .NET uses `null`. "
         "Use the HTTP status to handle these responses.",
         "",
         "| Code | HTTP status | Message |",
