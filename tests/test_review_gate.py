@@ -37,7 +37,7 @@ esac
 
 class ReviewGateTests(unittest.TestCase):
     def run_gate(self, *, mode="event", repo_id=1, role="write", review_sha=None,
-                 author="outsider"):
+                 review_state="APPROVED", author="outsider", current_status=""):
         workflow = WORKFLOW.read_text()
         _, separator, run_block = workflow.partition("        run: |\n")
         self.assertTrue(separator, "review-gate workflow is missing its shell step")
@@ -49,7 +49,7 @@ class ReviewGateTests(unittest.TestCase):
         reviews = []
         if review_sha is not None:
             reviews.append({
-                "state": "APPROVED",
+                "state": review_state,
                 "commit_id": review_sha,
                 "user": {"login": "engineer"},
             })
@@ -59,7 +59,7 @@ class ReviewGateTests(unittest.TestCase):
             gh.write_text(GH_FIXTURE)
             gh.chmod(0o700)
             posted = root / "status"
-            posted.write_text("")
+            posted.write_text(current_status)
             env = dict(
                 os.environ,
                 PATH=f"{root}{os.pathsep}{os.environ['PATH']}",
@@ -112,3 +112,9 @@ class ReviewGateTests(unittest.TestCase):
     def test_approval_must_be_on_current_head(self):
         self.assert_gate_status(APPROVED, repo_id=2, review_sha="current")
         self.assert_gate_status(PENDING, repo_id=2, review_sha="stale")
+
+    def test_sweep_replaces_success_when_fork_approval_is_dismissed(self):
+        self.assert_gate_status(
+            PENDING, mode="sweep", repo_id=2, review_sha="current",
+            review_state="DISMISSED", current_status=f"{APPROVED}|2000-01-01T00:00:00Z",
+        )
