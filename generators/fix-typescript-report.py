@@ -70,22 +70,34 @@ def generated_factories(source: str) -> Iterator[tuple[Signature, str]]:
             yield (json.loads(factory["property"]), cases), factory["union"]
 
 
-def rewrite_readers(source: str, factories: dict[str, Signature], pointers: dict[Signature, str]) -> str:
+def rewrite_readers(
+    source: str, factories: dict[str, Signature], pointers: dict[Signature, str],
+) -> tuple[str, set[str]]:
     bindings = {
         (serializer["model"], field["field"]): field["union"]
         for serializer in SERIALIZER.finditer(source)
         for field in SERIALIZED_FIELD.finditer(serializer["body"])
+        if field["union"] in factories
     }
+    matched_fields = set()
+    rewritten = set()
 
     def rewrite_deserializer(deserializer: re.Match[str]) -> str:
+        model = deserializer["model"]
+        body = deserializer["body"]
         def rewrite_field(field: re.Match[str]) -> str:
-            calls = field["reader"].split(" ?? ")
-            if len(calls) == 1:
+            binding = (model, field["field"])
+            union = bindings.get(binding)
+            if union is None:
                 return field[0]
 
-            union = bindings.get((deserializer["model"], field["field"]))
-            signature = factories.get(union) if union else None
-            if signature is None:
+            matched_fields.add(binding)
+            signature = factories[union]
+            calls = field["reader"].split(" ?? ")
+            if len(calls) == 1:
+                call = MEMBER.fullmatch(calls[0])
+                if call is None or call["type"] != union:
+                    raise ValueError(f"{pointers[signature]}: unexpected Kiota reader for {model}.{field['field']}")
                 return field[0]
 
             parsed = [MEMBER.fullmatch(call) for call in calls]
@@ -94,15 +106,19 @@ def rewrite_readers(source: str, factories: dict[str, Signature], pointers: dict
             actual_members = {call["type"] for call in parsed if call}
             if None in parsed or len(readers) != 1 or actual_members != members or len(calls) != len(members):
                 raise ValueError(f"{pointers[signature]}: Kiota member-factory chain disagrees with {union}")
+            rewritten.add(union)
             reader = readers.pop()
             replacement = f"n.{reader}<{union}>(create{union}FromDiscriminatorValue)"
             start, end = field.span("reader")
             return field[0][:start - field.start()] + replacement + field[0][end - field.start():]
 
-        body = deserializer["body"]
         return deserializer[0].replace(body, FIELD.sub(rewrite_field, body), 1)
 
-    return DESERIALIZER.sub(rewrite_deserializer, source)
+    updated = DESERIALIZER.sub(rewrite_deserializer, source)
+    for (model, field), union in bindings.items():
+        if (model, field) not in matched_fields:
+            raise ValueError(f"{pointers[factories[union]]}: no matching Kiota reader for {model}.{field}")
+    return updated, rewritten
 
 
 def factory_calls(source: str) -> set[str]:
@@ -110,19 +126,61 @@ def factory_calls(source: str) -> set[str]:
     return {reader["type"] for reader in readers if reader} | set(METADATA_FACTORY.findall(source))
 
 
+def import_module(path: Path, statement: re.Match[str]) -> Path:
+    return (path.parent / statement["module"]).with_suffix(".ts").resolve()
+
+
+def model_imports(path: Path, source: str) -> Iterator[tuple[Path, set[str]]]:
+    for statement in IMPORT.finditer(source):
+        if statement["module"].endswith(".js"):
+            yield import_module(path, statement), set(statement["names"].split(", "))
+
+
+def rewrite_module(
+    path: Path, source: str, factories: dict[Path, dict[str, Signature]], pointers: dict[Signature, str],
+) -> str:
+    imports = list(model_imports(path, source))
+    imported = {
+        name: (module, signature)
+        for module, symbols in imports
+        for name, signature in factories.get(module, {}).items()
+        if f"serialize{name}" in symbols
+    }
+    visible = {name: signature for name, (_, signature) in imported.items()} | factories[path]
+    updated, rewritten = rewrite_readers(source, visible, pointers)
+
+    additions: dict[Path, set[str]] = {}
+    for name in rewritten - factories[path].keys():
+        module, signature = imported[name]
+        factory = f"create{name}FromDiscriminatorValue"
+        for origin, symbols in imports:
+            if origin != module and (factory in symbols or f"type {name}" in symbols or name in symbols):
+                raise ValueError(f"{pointers[signature]}: ambiguous import for {name} in {path}")
+        additions.setdefault(module, set()).update((factory, f"type {name}"))
+
+    for module, symbols in imports:
+        needed = additions.get(module)
+        if needed is not None:
+            needed.difference_update(symbols)
+            needed.difference_update(f"type {symbol}" for symbol in symbols)
+
+    def add_imports(statement: re.Match[str]) -> str:
+        module = statement["module"]
+        if not module.endswith(".js"):
+            return statement[0]
+        needed = additions.pop(import_module(path, statement), set())
+        if not needed:
+            return statement[0]
+        return statement[0].replace(statement["names"], ", ".join([*sorted(needed), statement["names"]]), 1)
+
+    return IMPORT.sub(add_imports, updated) if additions else updated
+
+
 def resolve_calls(path: Path, source: str, local_factories: dict[str, Signature]) -> set[tuple[Path, str]]:
     called = factory_calls(source)
     resolved = {(path, name) for name in called & local_factories.keys()}
-    for statement in IMPORT.finditer(source):
-        if not statement["module"].endswith(".js"):
-            continue
-        imported_path = (path.parent / statement["module"]).with_suffix(".ts").resolve()
-        imported_names = set(statement["names"].split(", "))
-        resolved.update(
-            (imported_path, name)
-            for name in called
-            if f"create{name}FromDiscriminatorValue" in imported_names
-        )
+    for module, symbols in model_imports(path, source):
+        resolved.update((module, name) for name in called if f"create{name}FromDiscriminatorValue" in symbols)
     return resolved
 
 
@@ -144,7 +202,7 @@ def main() -> None:
         if signature not in found:
             raise ValueError(f"{pointer}: no matching Kiota discriminator factory")
 
-    updated = {path: rewrite_readers(source, factories[path], pointers) for path, source in sources.items()}
+    updated = {path: rewrite_module(path, source, factories, pointers) for path, source in sources.items()}
     called = set().union(*(resolve_calls(path, source, factories[path]) for path, source in updated.items()))
     for path, local in factories.items():
         for union, signature in local.items():
