@@ -9,6 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Example/**/*.cs" />
     <Compile Include="../generated/**/*.cs" />
     <PackageReference Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
   </ItemGroup>

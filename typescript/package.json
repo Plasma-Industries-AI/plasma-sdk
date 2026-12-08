@@ -1,5 +1,5 @@
 {
-  "name": "plasma-sdk-typescript",
+  "name": "@plasma-industries-ai/sdk",
   "version": "0.1.0",
   "repository": {
     "type": "git",
@@ -29,5 +29,8 @@
     "@types/node": "24.19.4",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -35,7 +35,7 @@ class ReleaseVersionTests(unittest.TestCase):
         version = self.tag[1:]
         self.assertIn(f"/plasma.sdk/{version}/plasma.sdk.{version}.nupkg", urls["NuGet"])
         self.assertIn(f"/plasma-sdk/{version}/json", urls["PyPI"])
-        self.assertIn(f"/plasma-sdk-typescript/{version}", urls["npm"])
+        self.assertEqual(urls["npm"], f"https://registry.npmjs.org/@plasma-industries-ai%2Fsdk/{version}")
 
     def test_any_manifest_mismatch_refuses_release(self):
         for registry, path in self.manifests.items():

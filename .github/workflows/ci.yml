@@ -48,6 +48,8 @@ jobs:
           dotnet-version: 10.0.x
       - name: Test .NET SDK
         run: dotnet test dotnet/tests/Plasma.Sdk.Tests.csproj --configuration Release
+      - name: Build .NET quickstart
+        run: dotnet build dotnet/helpers/Example/Plasma.Sdk.Example.csproj --configuration Release
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24.15.0
@@ -78,6 +80,7 @@ jobs:
           "$RUNNER_TEMP/sdk-python/bin/python" -m twine check "$pypi_artifacts"/*
           python3 -m venv "$RUNNER_TEMP/sdk-wheel"
           "$RUNNER_TEMP/sdk-wheel/bin/python" -m pip install "$pypi_artifacts"/*.whl
+          "$RUNNER_TEMP/sdk-wheel/bin/python" -m plasma_sdk.helpers.list_and_upsert --help
           "$RUNNER_TEMP/sdk-wheel/bin/python" -c 'from plasma_sdk.helpers import PlasmaClient'
       - name: Dry-run NuGet package
         run: |
@@ -88,5 +91,7 @@ jobs:
           mkdir "$RUNNER_TEMP/npm-sdk-smoke"
           cd "$RUNNER_TEMP/npm-sdk-smoke"
           npm install --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
-          node --input-type=module -e "import { PlasmaClient } from 'plasma-sdk-typescript'; if (typeof PlasmaClient !== 'function') process.exit(1)"
+          node --input-type=module -e "import { PlasmaClient } from '@plasma-industries-ai/sdk'; if (typeof PlasmaClient !== 'function') process.exit(1)"
           npm publish --dry-run --access public --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
+      - name: Verify generated error reference
+        run: python3 generators/error-reference.py --check
