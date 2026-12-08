@@ -19,14 +19,19 @@ filename `release.yml` and environment `release` in all three registrations.
 
 ## First release preconditions
 
-- The pinned spec and generated clients include the shared `ApiError` schema.
+- The pinned spec and generated clients include the shared `ErrorResponse` schema.
+- All three SDKs decode the import-job report unions in the
+  [TypeScript](typescript/test/import-job-report.test.ts),
+  [.NET](dotnet/tests/ImportJobReportTests.cs), and
+  [Python](python/tests/test_import_job_report.py) decode tests run by
+  `pipeline-tests`.
 - `plasma-sdk` is public after the repository-history scan.
 - Production serves [`/v1/openapi.json`](https://api.useplasma.ai/v1/openapi.json),
   and the response matches `spec/openapi.v1.json` in the commit to be tagged.
 
 The `pipeline-tests` job in [SDK CI](.github/workflows/ci.yml) builds and checks
 all three packages without uploading them to a registry. Engineering pushes the
-first release tag after all three preconditions and the registry setup are complete.
+first release tag after all preconditions and the registry setup are complete.
 
 ## Publish
 
