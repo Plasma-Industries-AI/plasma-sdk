@@ -1,7 +1,7 @@
 # Releasing the SDKs
 
 The release workflow publishes `Plasma.Sdk` to NuGet, `plasma-sdk` to PyPI and
-`plasma-sdk-typescript` to npm. The GitHub `release` environment is managed in
+`@plasma-industries-ai/sdk` to npm. The GitHub `release` environment is managed in
 `plasma-infra/github/plasma_sdk.tf`. It requires a designated reviewer, and the
 SDK release approver team controls `v*` tags.
 
@@ -15,7 +15,7 @@ filename `release.yml` and environment `release` in all three registrations.
 | --- | --- |
 | NuGet | Open **Trusted Publishing** in the account menu. Create a GitHub Actions policy scoped to `Plasma.Sdk` with permission to publish new packages and versions. Confirm that the Tofu-managed GitHub Actions `NUGET_USER` variable contains the NuGet profile username used by the policy. Check that the policy is active immediately before releasing. A pending policy for a private repository can expire after seven days. [NuGet trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) |
 | PyPI | Add a pending publisher for `plasma-sdk` from account settings for the first release. For an existing project, use **Manage → Publishing**. [PyPI trusted publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) · [PyPI pending publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) |
-| npm | Use **Settings → Trusted Publisher** on the package and permit direct `npm publish`. If the package page does not exist, a maintainer must first establish ownership with an interactive, 2FA-approved bootstrap publication at a version distinct from the first coordinated release. Verify package ownership and availability before choosing that bootstrap version. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) · [Creating an unscoped public package](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/) |
+| npm | Use **Settings → Trusted Publisher** on `@plasma-industries-ai/sdk` and permit direct `npm publish`. If the package page does not exist, a maintainer must first establish ownership with an interactive, 2FA-approved `npm publish --access public` bootstrap at a version distinct from the first coordinated release. Verify package ownership and availability before choosing that bootstrap version. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) · [Creating a scoped public package](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/) |
 
 ## First release preconditions
 
@@ -58,8 +58,8 @@ a new version through the full workflow.
 - **PyPI** — Open **Manage → Releases**, select **Options → Yank** for that
   version, and record the reason.
   [PyPI yanking](https://docs.pypi.org/project-management/yanking/)
-- **npm** — Run `npm deprecate plasma-sdk-typescript@VERSION "REASON"`.
+- **npm** — Run `npm deprecate @plasma-industries-ai/sdk@VERSION "REASON"`.
   If `latest` points to that version, move it to the last known-good version
-  when available. Use `npm unpublish plasma-sdk-typescript@VERSION` only when
+  when available. Use `npm unpublish @plasma-industries-ai/sdk@VERSION` only when
   the registry's unpublish policy permits withdrawal and removal is required.
   [npm unpublish policy](https://docs.npmjs.com/policies/unpublish/) · [npm dist-tag](https://docs.npmjs.com/cli/commands/npm-dist-tag/)

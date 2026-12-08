@@ -63,4 +63,4 @@ Once a coordinated release is available, use the same tagged version for the pac
 | --- | --- |
 | .NET | In a .NET 10 console project, run `dotnet add package Plasma.Sdk`. Replace the project's `Program.cs` with the linked sample and run `dotnet run -- quickstart-dotnet-001`. |
 | Python | In an activated virtual environment, run `python -m pip install plasma-sdk`, then `python -m plasma_sdk.helpers.list_and_upsert quickstart-python-001`. |
-| TypeScript | In an npm project, run `npm install plasma-sdk-typescript`, then `node node_modules/plasma-sdk-typescript/dist/helpers/list-and-upsert.js quickstart-typescript-001`. |
+| TypeScript | In an npm project, run `npm install @plasma-industries-ai/sdk`, then `node node_modules/@plasma-industries-ai/sdk/dist/helpers/list-and-upsert.js quickstart-typescript-001`. |

@@ -91,7 +91,7 @@ jobs:
           mkdir "$RUNNER_TEMP/npm-sdk-smoke"
           cd "$RUNNER_TEMP/npm-sdk-smoke"
           npm install --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
-          node --input-type=module -e "import { PlasmaClient } from 'plasma-sdk-typescript'; if (typeof PlasmaClient !== 'function') process.exit(1)"
+          node --input-type=module -e "import { PlasmaClient } from '@plasma-industries-ai/sdk'; if (typeof PlasmaClient !== 'function') process.exit(1)"
           npm publish --dry-run --access public --ignore-scripts "$RUNNER_TEMP/sdk-artifacts/npm/"*.tgz
       - name: Verify generated error reference
         run: python3 generators/error-reference.py --check
