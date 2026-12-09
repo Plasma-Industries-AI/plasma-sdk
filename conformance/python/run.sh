@@ -6,6 +6,11 @@ set -eu
 : "${PLASMA_CLIENT_ID:?PLASMA_CLIENT_ID is required}"
 : "${PLASMA_CLIENT_SECRET:?PLASMA_CLIENT_SECRET is required}"
 
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+    printf 'setup: Python 3.11 or newer is required\n' >&2
+    exit 1
+fi
+
 scenario_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 if ! venv_dir=$(mktemp -d); then
     printf 'setup: could not create a temporary directory\n' >&2

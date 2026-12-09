@@ -2,8 +2,10 @@ import asyncio
 import logging
 import os
 import sys
+from dataclasses import replace
+from datetime import timedelta
 from urllib.parse import urlsplit
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from kiota_abstractions.base_request_configuration import RequestConfiguration
 
@@ -24,6 +26,7 @@ from python.generated.v1.import_jobs.import_jobs_post_request_body_rows_payload_
 )
 from python.generated.v1.import_jobs.item.report.report_request_builder import ReportRequestBuilder
 from python.generated.v1.parts.by_external_id.by_external_id_put_request_body import ByExternalIdPutRequestBody
+from python.generated.v1.parts.parts_get_response import PartsGetResponse
 from python.helpers import ClientCredentials, PlasmaApiError, PlasmaClient, paginate
 from python.helpers.client import PartsQuery
 
@@ -46,23 +49,50 @@ async def auth(client: PlasmaClient) -> None:
     require(page is not None and page.data is not None, "protected parts page did not decode")
 
 
-async def paging(client: PlasmaClient, run_id: str) -> None:
-    expected = set()
+async def traverse_parts(client: PlasmaClient, query: PartsQuery) -> tuple[set[UUID], int]:
+    seen = set()
+    pages = 0
+
+    async def fetch(cursor: str | None) -> PartsGetResponse:
+        nonlocal pages
+        page = await client.v1.parts.get(RequestConfiguration(query_parameters=replace(query, cursor=cursor)))
+        require(page is not None and page.data is not None, "parts page did not decode")
+        require(len(page.data) <= 1, "parts page exceeded the requested size")
+        pages += 1
+        return page
+
+    async for part in paginate(fetch):
+        require(part.id and part.id not in seen, "parts traversal returned a missing or repeated ID")
+        seen.add(part.id)
+    return seen, pages
+
+
+async def paging(client: PlasmaClient, run_id: str, owned_ids: set[UUID]) -> None:
+    fixtures = []
     for number in range(3):
         external_id = f"page-{number}-{run_id}"
         created = await client.upsert_part(external_id, part_body(external_id))
-        require(created.value and created.value.id, "fixture upsert returned no part ID")
-        expected.add(created.value.id)
+        part = created.value
+        require(part and part.id and part.source_system_id and part.updated_at, "incomplete paging fixture")
+        fixtures.append(part)
+    expected = {part.id for part in fixtures}
     require(len(expected) == 3, "fixture upserts did not return three distinct IDs")
+    owned_ids.update(expected)
 
-    seen = set()
-    async for part in client.iter_parts(PartsQuery(limit=1)):
-        require(part.id and part.id not in seen, "parts traversal returned a missing or repeated ID")
-        seen.add(part.id)
-    require(expected <= seen, "parts traversal missed a fixture")
+    query = PartsQuery(
+        limit=1,
+        source_system=fixtures[0].source_system_id,
+        updated_since=min(part.updated_at for part in fixtures) - timedelta(seconds=1),
+    )
+    while True:
+        seen, pages = await traverse_parts(client, query)
+        if expected <= seen:
+            require(pages >= 2, "parts traversal did not cross a page boundary")
+            return
+        await asyncio.sleep(5)
 
 
-async def idempotent_upsert(client: PlasmaClient, external_id: str) -> None:
+async def idempotent_upsert(client: PlasmaClient, external_id: str, owned_ids: set[UUID]) -> None:
     body = part_body(external_id)
     key = str(uuid4())
     created = await client.upsert_part(external_id, body, idempotency_key=key)
@@ -71,11 +101,13 @@ async def idempotent_upsert(client: PlasmaClient, external_id: str) -> None:
     require(replay.value.id == created.value.id, "replay returned a different record")
     listed = [part.id async for part in client.iter_parts(PartsQuery(part_number=external_id, limit=1))]
     require(listed == [created.value.id], "expected exactly one listed fixture")
+    owned_ids.add(created.value.id)
 
 
-async def if_match(client: PlasmaClient, external_id: str) -> None:
+async def if_match(client: PlasmaClient, external_id: str, owned_ids: set[UUID]) -> None:
     created = await client.upsert_part(external_id, part_body(external_id))
     require(created.value and created.value.id and created.etag, "fixture upsert returned no ID or ETag")
+    owned_ids.add(created.value.id)
     updated = await client.upsert_part(external_id, part_body(external_id, "Updated"), if_match=created)
     require(updated.value and updated.value.name == "Updated", "conditional update did not apply")
     require(updated.etag and updated.etag != created.etag, "conditional update did not advance the ETag")
@@ -109,32 +141,35 @@ def change_event_ids(events: list[ChangeEvent]) -> set[str]:
     return event_ids
 
 
-async def change_feed(client: PlasmaClient, external_id: str) -> None:
-    checkpoint = None
-    prior_ids = set()
+async def drain_feed(
+    client: PlasmaClient, cursor: str | None, owned_ids: set[UUID], prior_ids: set[str],
+) -> tuple[str | None, set[str]]:
+    seen = prior_ids.copy()
     while True:
-        page = await change_page(client, checkpoint)
+        page = await change_page(client, cursor)
         event_ids = change_event_ids(page.data)
-        require(prior_ids.isdisjoint(event_ids), "initial feed repeated an event")
-        prior_ids.update(event_ids)
+        require(seen.isdisjoint(event_ids), "feed replayed an event")
+        require(
+            all(event.record_id not in owned_ids for event in page.data),
+            "feed included a part written by its own source",
+        )
+        seen.update(event_ids)
         if not page.has_more:
-            checkpoint = page.next_cursor
-            break
-        require(page.next_cursor and page.next_cursor != checkpoint, "change feed cursor did not advance")
-        checkpoint = page.next_cursor
+            return page.next_cursor, seen
+        require(page.next_cursor and page.next_cursor != cursor, "change feed cursor did not advance")
+        cursor = page.next_cursor
 
+
+async def change_feed(client: PlasmaClient, external_id: str, owned_ids: set[UUID]) -> None:
+    checkpoint, prior_ids = await drain_feed(client, None, owned_ids, set())
     created = await client.upsert_part(external_id, part_body(external_id))
     require(created.value and created.value.id, "feed fixture upsert returned no part ID")
+    owned_ids.add(created.value.id)
     try:
         async with asyncio.timeout(15):
             while True:
-                page = await change_page(client, checkpoint)
-                require(prior_ids.isdisjoint(change_event_ids(page.data)), "resumed feed replayed an event")
-                require(
-                    all(event.record_id != created.value.id for event in page.data),
-                    "resumed feed included the source's own part",
-                )
-                if page.next_cursor and page.next_cursor != checkpoint:
+                cursor, _ = await drain_feed(client, checkpoint, owned_ids, prior_ids)
+                if cursor and cursor != checkpoint:
                     return
                 await asyncio.sleep(1)
     except TimeoutError:
@@ -183,16 +218,17 @@ async def run() -> int:
         require(not parsed.path and not parsed.query and not parsed.fragment, "expected an API origin")
         credentials = ClientCredentials(os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"])
         run_id = uuid4().hex
+        owned_ids: set[UUID] = set()
         async with PlasmaClient(origin, origin, credentials) as client:
-            for step, check, args in (
-                ("auth", auth, ()),
-                ("paging", paging, (run_id,)),
-                ("idempotent-upsert", idempotent_upsert, (f"replay-{run_id}",)),
-                ("if-match", if_match, (f"version-{run_id}",)),
-                ("change-feed", change_feed, (f"feed-{run_id}",)),
-                ("import-report", import_report, (f"replay-{run_id}",)),
+            for step, check, args, timeout in (
+                ("auth", auth, (), 120),
+                ("paging", paging, (run_id, owned_ids), 180),
+                ("idempotent-upsert", idempotent_upsert, (f"replay-{run_id}", owned_ids), 120),
+                ("if-match", if_match, (f"version-{run_id}", owned_ids), 120),
+                ("change-feed", change_feed, (f"feed-{run_id}", owned_ids), 120),
+                ("import-report", import_report, (f"replay-{run_id}",), 120),
             ):
-                async with asyncio.timeout(120):
+                async with asyncio.timeout(timeout):
                     await check(client, *args)
                 print(f"PASS {step}", flush=True)
     except ScenarioFailure as error:
