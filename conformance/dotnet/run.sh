@@ -1,4 +1,5 @@
 #!/bin/sh
+set +x
 set -eu
 
 : "${PLASMA_BASE_URL:?PLASMA_BASE_URL is required}"
@@ -7,13 +8,13 @@ set -eu
 
 cd "$(dirname "$0")"
 artifacts=$(mktemp -d) || {
-    echo "auth: could not create a build directory" >&2
+    echo "setup: could not create a build directory" >&2
     exit 1
 }
 trap 'rm -rf "$artifacts"' EXIT
 if ! dotnet restore Conformance.csproj --locked-mode --artifacts-path "$artifacts" ||
    ! dotnet build Conformance.csproj --no-restore --configuration Release --artifacts-path "$artifacts"; then
-    echo "auth: could not build the conformance runner" >&2
+    echo "setup: could not build the conformance runner" >&2
     exit 1
 fi
 dotnet "$artifacts/bin/Conformance/release/Conformance.dll"
