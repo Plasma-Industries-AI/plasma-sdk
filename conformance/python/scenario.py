@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from kiota_abstractions.base_request_configuration import RequestConfiguration
 
-from python.generated.v1.changes.changes_get_response_data_op import ChangesGetResponse_data_op as ChangeOp
+from python.generated.v1.changes.changes_get_response_data import ChangesGetResponse_data as ChangeEvent
 from python.generated.v1.changes.changes_request_builder import ChangesRequestBuilder
 from python.generated.v1.import_jobs.import_jobs_post_request_body import ImportJobsPostRequestBody
 from python.generated.v1.import_jobs.import_jobs_post_request_body_kind import (
@@ -97,37 +97,48 @@ async def change_page(client: PlasmaClient, cursor: str | None):
     return page
 
 
+def change_event_ids(events: list[ChangeEvent]) -> set[str]:
+    event_ids = set()
+    for event in events:
+        require(
+            event.id and event.record_type and event.record_id and event.op and event.changed_at,
+            "change feed returned an incomplete event",
+        )
+        require(event.id not in event_ids, "change feed repeated an event")
+        event_ids.add(event.id)
+    return event_ids
+
+
 async def change_feed(client: PlasmaClient, external_id: str) -> None:
-    cursor = None
-    seen = set()
+    checkpoint = None
+    prior_ids = set()
     while True:
-        page = await change_page(client, cursor)
-        for event in page.data:
-            require(event.id and event.id not in seen, "initial feed returned a missing or repeated ID")
-            seen.add(event.id)
-        require(page.next_cursor, "change feed supplied no checkpoint")
-        require(not page.has_more or page.next_cursor != cursor, "change feed cursor did not advance")
-        cursor = page.next_cursor
+        page = await change_page(client, checkpoint)
+        event_ids = change_event_ids(page.data)
+        require(prior_ids.isdisjoint(event_ids), "initial feed repeated an event")
+        prior_ids.update(event_ids)
         if not page.has_more:
+            checkpoint = page.next_cursor
             break
+        require(page.next_cursor and page.next_cursor != checkpoint, "change feed cursor did not advance")
+        checkpoint = page.next_cursor
 
     created = await client.upsert_part(external_id, part_body(external_id))
     require(created.value and created.value.id, "feed fixture upsert returned no part ID")
-    found = False
-    while True:
-        page = await change_page(client, cursor)
-        for event in page.data:
-            require(event.id and event.id not in seen, "resumed feed returned a missing or repeated ID")
-            seen.add(event.id)
-            if event.record_id == created.value.id and event.op == ChangeOp.Upsert:
-                found = True
-        require(page.next_cursor, "resumed feed supplied no checkpoint")
-        require(not page.has_more or page.next_cursor != cursor, "resumed cursor did not advance")
-        cursor = page.next_cursor
-        if not page.has_more:
-            if found:
-                return
-            await asyncio.sleep(1)
+    try:
+        async with asyncio.timeout(15):
+            while True:
+                page = await change_page(client, checkpoint)
+                require(prior_ids.isdisjoint(change_event_ids(page.data)), "resumed feed replayed an event")
+                require(
+                    all(event.record_id != created.value.id for event in page.data),
+                    "resumed feed included the source's own part",
+                )
+                if page.next_cursor and page.next_cursor != checkpoint:
+                    return
+                await asyncio.sleep(1)
+    except TimeoutError:
+        raise ScenarioFailure("timed out waiting for the change-feed cursor to advance") from None
 
 
 async def import_report(client: PlasmaClient, external_id: str) -> None:
