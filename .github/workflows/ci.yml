@@ -61,6 +61,11 @@ jobs:
           npm run build
           npm run typecheck
           npm test
+      - name: Build TypeScript conformance scenario
+        working-directory: conformance/typescript
+        run: |
+          npm ci --ignore-scripts
+          npm run build
       - name: Pack all SDKs
         run: |
           sdk_artifacts="$RUNNER_TEMP/sdk-artifacts"
