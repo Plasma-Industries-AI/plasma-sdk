@@ -1,0 +1,15 @@
+{
+  "name": "plasma-typescript-conformance",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@plasma-industries-ai/sdk": "file:../../typescript"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "tsc --target ES2023 --module NodeNext --strict --skipLibCheck --outDir dist scenario.ts"
+  }
+}
