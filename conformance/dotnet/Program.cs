@@ -1,4 +1,5 @@
 using Microsoft.Kiota.Abstractions.Serialization;
+using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using Plasma.Sdk.Helpers;
 using Plasma.Sdk.V1.ImportJobs;
 using Plasma.Sdk.V1.ImportJobs.Item;
@@ -125,16 +126,24 @@ static async Task Paging(PlasmaClient client, string runId, HashSet<Guid> ownedI
 static async Task Replay(PlasmaClient client, string externalId, HashSet<Guid> ownedIds, CancellationToken ct)
 {
     var body = PartBody(externalId);
+    const string replayHeader = "Idempotent-Replayed";
     var key = Guid.NewGuid().ToString();
-    Task<ByExternalIdPutResponse?> Upsert() =>
+    Task<ByExternalIdPutResponse?> Upsert(HeadersInspectionHandlerOption headers) =>
         client.Api.V1.Parts.ByExternalId.PutAsByExternalIdPutResponseAsync(body, config =>
         {
             config.QueryParameters.ExternalId = externalId;
             config.Headers.Add("Idempotency-Key", key);
+            config.Options.Add(headers);
         }, ct);
 
-    var created = await Upsert();
-    var replayed = await Upsert();
+    var initialHeaders = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
+    var created = await Upsert(initialHeaders);
+    Require(!initialHeaders.ResponseHeaders.ContainsKey(replayHeader), "first upsert was unexpectedly replayed");
+
+    var repeatedHeaders = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
+    var replayed = await Upsert(repeatedHeaders);
+    Require(repeatedHeaders.ResponseHeaders.TryGetValue(replayHeader, out var values) && values.SequenceEqual(["true"]),
+        "repeated key did not return a replayed response");
     if (created?.Id is not { } id || replayed?.Id != id)
         throw new ScenarioFailure("upsert replay did not return the original part ID");
     var listed = new List<Guid?>();
