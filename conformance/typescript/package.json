@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@microsoft/kiota-http-fetchlibrary": "1.0.0-preview.115",
     "@plasma-industries-ai/sdk": "file:../../typescript"
   },
   "devDependencies": {

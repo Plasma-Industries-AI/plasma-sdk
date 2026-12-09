@@ -21,8 +21,9 @@ if ! (
     cp "$scenario_dir"/{package.json,package-lock.json,scenario.ts} "$run_dir/conformance/typescript/" &&
     (cd "$run_dir/typescript" && npm ci --ignore-scripts && npm run build) &&
     (cd "$run_dir/conformance/typescript" && npm ci --ignore-scripts && npm run build)
-) >/dev/null 2>&1; then
+) >"$run_dir/setup.log" 2>&1; then
     printf 'setup: could not install locked dependencies or build the SDK and scenario\n' >&2
+    cat "$run_dir/setup.log" >&2
     exit 1
 fi
 

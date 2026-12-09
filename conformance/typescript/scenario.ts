@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
+import { HeadersInspectionOptions } from "@microsoft/kiota-http-fetchlibrary";
 import { clientCredentials, iteratePages, PlasmaApiError, PlasmaClient } from "@plasma-industries-ai/sdk";
 
 class ScenarioFailure extends Error {}
@@ -18,6 +19,10 @@ async function within<T>(ms: number, message: string, check: () => Promise<T>): 
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function pollUntil(check: () => Promise<boolean>): Promise<void> {
+  while (!(await check())) await wait(1_000);
 }
 
 function partBody(externalId: string, name = "SDK conformance part"): { name: string; partNumber: string } {
@@ -46,7 +51,7 @@ async function paging(client: PlasmaClient, runId: string, ownedIds: Set<string>
   for (const id of expected) ownedIds.add(id);
   const updatedSince = new Date(Math.min(...fixtures.map(({ updatedAt }) => updatedAt.getTime())) - 1_000);
 
-  for (;;) {
+  await pollUntil(async () => {
     const seen = new Set<string>();
     let pages = 0;
     for await (const part of iteratePages(async (cursor) => {
@@ -59,21 +64,26 @@ async function paging(client: PlasmaClient, runId: string, ownedIds: Set<string>
       requireCondition(part.id && !seen.has(part.id), "parts traversal returned a missing or repeated ID");
       seen.add(part.id);
     }
-    if ([...expected].every((id) => seen.has(id))) {
-      requireCondition(pages >= 2, "parts traversal did not cross a page boundary");
-      return;
-    }
-    await wait(1_000);
-  }
+    if (![...expected].every((id) => seen.has(id))) return false;
+    requireCondition(pages >= 2, "parts traversal did not cross a page boundary");
+    return true;
+  });
 }
 
 async function idempotentUpsert(client: PlasmaClient, externalId: string, ownedIds: Set<string>): Promise<void> {
   const body = partBody(externalId);
-  const config = { headers: { "Idempotency-Key": randomUUID() } };
-  const created = await client.upsertPart(externalId, body, undefined, config);
-  const replay = await client.upsertPart(externalId, body, undefined, config);
-  const id = created.value?.id;
-  requireCondition(id && replay.value?.id === id, "upsert replay did not identify the original record");
+  const config = { headers: { "Idempotency-Key": randomUUID() }, queryParameters: { externalId } };
+  const initialHeaders = new HeadersInspectionOptions({ inspectResponseHeaders: true });
+  const replayHeaders = new HeadersInspectionOptions({ inspectResponseHeaders: true });
+  const route = client.v1.parts.byExternalId;
+  const created = await route.put(body, { ...config, options: [initialHeaders] });
+  const replay = await route.put(body, { ...config, options: [replayHeaders] });
+  requireCondition(!initialHeaders.getResponseHeaders().has("Idempotent-Replayed"),
+    "initial upsert was marked as a replay");
+  requireCondition(replayHeaders.getResponseHeaders().tryGetValue("Idempotent-Replayed")?.[0] === "true",
+    "repeat upsert did not return Idempotent-Replayed: true");
+  const id = created?.id;
+  requireCondition(id && replay?.id === id, "upsert replay did not identify the original record");
 
   const listed = [];
   for await (const part of client.listParts({ partNumber: externalId, limit: 1 })) listed.push(part.id);
@@ -132,13 +142,10 @@ async function changeFeed(client: PlasmaClient, externalId: string, ownedIds: Se
   requireCondition(value?.id, "feed fixture upsert returned no part ID");
   ownedIds.add(value.id);
 
-  await within(15_000, "timed out waiting for the change-feed cursor to advance", async () => {
-    for (;;) {
-      const resumed = await drainFeed(client, checkpoint.cursor, ownedIds, checkpoint.seen);
-      if (resumed.cursor && resumed.cursor !== checkpoint.cursor) return;
-      await wait(1_000);
-    }
-  });
+  await within(15_000, "timed out waiting for the change-feed cursor to advance", () => pollUntil(async () => {
+    const resumed = await drainFeed(client, checkpoint.cursor, ownedIds, checkpoint.seen);
+    return !!resumed.cursor && resumed.cursor !== checkpoint.cursor;
+  }));
 }
 
 async function importReport(client: PlasmaClient, externalId: string): Promise<void> {
@@ -152,15 +159,15 @@ async function importReport(client: PlasmaClient, externalId: string): Promise<v
   });
   requireCondition(job?.id, "import job returned no ID");
   const route = client.v1.importJobs.byId(job.id);
-  for (;;) {
-    const status = await route.get();
-    requireCondition(status?.status, "import job status did not decode");
-    if (status.status === "succeeded" || status.status === "failed" || status.status === "cancelled") {
-      requireCondition(status.status === "succeeded" && status.failedCount === 0, "import job did not succeed");
-      break;
-    }
-    await wait(1_000);
-  }
+  type JobState = NonNullable<Awaited<ReturnType<typeof route.get>>>;
+  const terminalJobStatuses = new Set<NonNullable<JobState["status"]>>(["succeeded", "failed", "cancelled"]);
+  await pollUntil(async () => {
+    const jobState = await route.get();
+    requireCondition(jobState?.status, "import job status did not decode");
+    if (!terminalJobStatuses.has(jobState.status)) return false;
+    requireCondition(jobState.status === "succeeded" && jobState.failedCount === 0, "import job did not succeed");
+    return true;
+  });
 
   for await (const row of iteratePages((cursor) => route.report.get({ queryParameters: { cursor } }))) {
     if ("difference" in row && row.difference === "different" && row.externalId === externalId) {
@@ -199,6 +206,6 @@ try {
 } catch (error) {
   const detail = error instanceof ScenarioFailure ? error.message
     : error instanceof PlasmaApiError ? `SDK request failed (HTTP ${error.status})`
-    : "SDK scenario failed";
+    : error instanceof Error ? error.name : typeof error;
   process.stderr.write(`${step}: ${detail}\n`, () => process.exit(1));
 }
