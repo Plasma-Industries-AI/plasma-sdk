@@ -109,7 +109,7 @@ export interface ResultsGetResponse extends Parsable {
      */
     dispatchId?: Guid | null;
     /**
-     * provisional: results may still change; final: the session is complete and its report record is approved.
+     * provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
      */
     finality?: ResultsGetResponse_finality | null;
     /**
@@ -188,7 +188,7 @@ export interface ResultsRequestBuilder extends BaseRequestBuilder<ResultsRequest
      */
     get findings(): FindingsRequestBuilder;
     /**
-     * Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Returns `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
+     * Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role and `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ResultsGetResponse>}
      * @throws {ErrorResponse} error when the service returns a 429 status code
@@ -196,7 +196,7 @@ export interface ResultsRequestBuilder extends BaseRequestBuilder<ResultsRequest
      */
      get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<ResultsGetResponse | undefined>;
     /**
-     * Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Returns `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
+     * Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role and `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
@@ -286,10 +286,11 @@ export function serializeResultsGetResponse_steps_value(writer: SerializationWri
  */
 export const ResultsRequestBuilderUriTemplate = "{+baseurl}/v1/sessions/{id}/results";
 /**
- * provisional: results may still change; final: the session is complete and its report record is approved.
+ * provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
  */
 export const ResultsGetResponse_finalityObject = {
     Provisional: "provisional",
+    Complete: "complete",
     Final: "final",
 } as const;
 /**

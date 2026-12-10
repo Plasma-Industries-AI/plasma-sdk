@@ -3,13 +3,17 @@ using System.Runtime.Serialization;
 using System;
 namespace Plasma.Sdk.V1.Sessions.Item.Results.Findings
 {
-    /// <summary>provisional: results may still change; final: the session is complete and its report record is approved.</summary>
+    /// <summary>provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum FindingsGetResponse_findings_finality
     {
         [EnumMember(Value = "provisional")]
         #pragma warning disable CS1591
         Provisional,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "complete")]
+        #pragma warning disable CS1591
+        Complete,
         #pragma warning restore CS1591
         [EnumMember(Value = "final")]
         #pragma warning disable CS1591

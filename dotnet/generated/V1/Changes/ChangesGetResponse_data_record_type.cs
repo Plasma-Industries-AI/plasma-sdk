@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace Plasma.Sdk.V1.Changes
 {
-    /// <summary>Session rows signal dispatch claims and changes to session status, report finality, or visibility. Provisional results content can change without a feed row.</summary>
+    /// <summary>Session rows signal dispatch claims and changes to session status, report finality, or visibility. Results content that is not final can change without a feed row.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum ChangesGetResponse_data_record_type
     {

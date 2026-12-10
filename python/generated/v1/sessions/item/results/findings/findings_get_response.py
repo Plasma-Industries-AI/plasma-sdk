@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 @dataclass
 class FindingsGetResponse(Parsable):
-    # provisional: results may still change; final: the session is complete and its report record is approved.
+    # provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
     finality: Optional[FindingsGetResponse_finality] = None
     # The findings property
     findings: Optional[list[FindingsGetResponse_findings]] = None

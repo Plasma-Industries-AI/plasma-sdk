@@ -44,6 +44,8 @@ namespace Plasma.Sdk.V1.Operations.Item
         /// </summary>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 412 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 428 status code</exception>
         /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
         /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -58,6 +60,8 @@ namespace Plasma.Sdk.V1.Operations.Item
             var requestInfo = ToDeleteRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "412", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "428", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
@@ -70,6 +74,8 @@ namespace Plasma.Sdk.V1.Operations.Item
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 412 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 428 status code</exception>
         /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
         /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -85,6 +91,8 @@ namespace Plasma.Sdk.V1.Operations.Item
             var requestInfo = ToPatchRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "412", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "428", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };
@@ -97,6 +105,8 @@ namespace Plasma.Sdk.V1.Operations.Item
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 412 status code</exception>
+        /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 428 status code</exception>
         /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 429 status code</exception>
         /// <exception cref="global::Plasma.Sdk.Models.ErrorResponse">When receiving a 4XX or 5XX status code</exception>
         [Obsolete("This method is obsolete. Use PatchAsPatchResponseAsync instead.")]
@@ -113,6 +123,8 @@ namespace Plasma.Sdk.V1.Operations.Item
             var requestInfo = ToPatchRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "412", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "428", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "429", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "XXX", global::Plasma.Sdk.Models.ErrorResponse.CreateFromDiscriminatorValue },
             };

@@ -32,7 +32,7 @@ class WithMediaItemRequestBuilder(BaseRequestBuilder):
     
     async def get(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[WithMediaGetResponse]:
         """
-        Issues a fresh presigned GET URL valid for at most 15 minutes (and never past media retention). The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:media`. Returns `410 evidence_expired` when the media is past retention and `404 not_found` when unknown, cross-org, or missing.
+        Issues a fresh evidence link valid for at most 15 minutes. Presigned download links also expire by the media retention date. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Completed segmented recordings use a recording-scoped HLS playlist with `delivery: hls`. Requires `results:media` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role, `410 evidence_expired` when the media is past retention, and `404 not_found` when unknown, cross-org, or missing.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: Optional[WithMediaGetResponse]
         """
@@ -53,7 +53,7 @@ class WithMediaItemRequestBuilder(BaseRequestBuilder):
     
     def to_get_request_information(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
         """
-        Issues a fresh presigned GET URL valid for at most 15 minutes (and never past media retention). The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:media`. Returns `410 evidence_expired` when the media is past retention and `404 not_found` when unknown, cross-org, or missing.
+        Issues a fresh evidence link valid for at most 15 minutes. Presigned download links also expire by the media retention date. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Completed segmented recordings use a recording-scoped HLS playlist with `delivery: hls`. Requires `results:media` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role, `410 evidence_expired` when the media is past retention, and `404 not_found` when unknown, cross-org, or missing.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: RequestInformation
         """

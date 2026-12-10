@@ -32,7 +32,7 @@ class FindingsRequestBuilder(BaseRequestBuilder):
     
     async def get(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[FindingsGetResponse]:
         """
-        Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Presigned evidence media links (valid for at most 15 minutes) are included only when the caller also holds `results:media`; past-retention media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
+        Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role. Evidence links (valid for at most 15 minutes) are included only when the caller also holds `results:media`. Completed segmented recordings with confirmed media use a recording-scoped HLS playlist with `delivery: hls`. Past-retention uploaded media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: Optional[FindingsGetResponse]
         """
@@ -53,7 +53,7 @@ class FindingsRequestBuilder(BaseRequestBuilder):
     
     def to_get_request_information(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
         """
-        Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Presigned evidence media links (valid for at most 15 minutes) are included only when the caller also holds `results:media`; past-retention media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
+        Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role. Evidence links (valid for at most 15 minutes) are included only when the caller also holds `results:media`. Completed segmented recordings with confirmed media use a recording-scoped HLS playlist with `delivery: hls`. Past-retention uploaded media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: RequestInformation
         """

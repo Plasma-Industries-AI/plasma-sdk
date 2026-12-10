@@ -200,6 +200,8 @@ export interface OrderRequestBuilder extends BaseRequestBuilder<OrderRequestBuil
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<OrderPutResponse>}
+     * @throws {ErrorResponse} error when the service returns a 412 status code
+     * @throws {ErrorResponse} error when the service returns a 428 status code
      * @throws {ErrorResponse} error when the service returns a 429 status code
      * @throws {ErrorResponse} error when the service returns a 4XX or 5XX status code
      */
@@ -290,6 +292,8 @@ export const OrderRequestBuilderRequestsMetadata: RequestsMetadata = {
         uriTemplate: OrderRequestBuilderUriTemplate,
         responseBodyContentType: "application/json",
         errorMappings: {
+            412: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
+            428: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             429: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             XXX: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
         },
