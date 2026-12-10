@@ -50,6 +50,10 @@ jobs:
         run: dotnet test dotnet/tests/Plasma.Sdk.Tests.csproj --configuration Release
       - name: Build .NET quickstart
         run: dotnet build dotnet/helpers/Example/Plasma.Sdk.Example.csproj --configuration Release
+      - name: Build .NET conformance runner
+        run: |
+          dotnet restore conformance/dotnet/Conformance.csproj --locked-mode
+          dotnet build conformance/dotnet/Conformance.csproj --no-restore --configuration Release
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24.15.0
@@ -61,6 +65,11 @@ jobs:
           npm run build
           npm run typecheck
           npm test
+      - name: Build TypeScript conformance scenario
+        working-directory: conformance/typescript
+        run: |
+          npm ci --ignore-scripts
+          npm run build
       - name: Pack all SDKs
         run: |
           sdk_artifacts="$RUNNER_TEMP/sdk-artifacts"
