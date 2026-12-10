@@ -1,10 +1,11 @@
-"""Preflight for the DEV MES acceptance run."""
+"""Run the DEV MES acceptance checks against the checkout Python SDK."""
 
 import argparse
 import asyncio
 import json
 import os
 import re
+import sys
 from collections.abc import Awaitable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +34,25 @@ from plasma_sdk.generated.v1.operations.item.work_instruction.work_instruction_p
 )
 from plasma_sdk.generated.v1.operations.item.work_instruction.work_instruction_put_request_body_member1 import (
     WorkInstructionPutRequestBodyMember1,
+)
+from plasma_sdk.generated.v1.operation_starts.operation_starts_post_request_body import OperationStartsPostRequestBody
+from plasma_sdk.generated.v1.operation_starts.operation_starts_post_request_body_operation import (
+    OperationStartsPostRequestBody_operation as DispatchOperation,
+)
+from plasma_sdk.generated.v1.operation_starts.operation_starts_post_request_body_operation_member1 import (
+    OperationStartsPostRequestBody_operationMember1 as OperationId,
+)
+from plasma_sdk.generated.v1.operation_starts.operation_starts_post_request_body_work_order import (
+    OperationStartsPostRequestBody_work_order as DispatchOrder,
+)
+from plasma_sdk.generated.v1.operation_starts.operation_starts_post_request_body_work_order_member1 import (
+    OperationStartsPostRequestBody_work_orderMember1 as OrderId,
+)
+from plasma_sdk.generated.v1.revisions.item.release_requests.release_requests_post_request_body import (
+    ReleaseRequestsPostRequestBody,
+)
+from plasma_sdk.generated.v1.revisions.item.release_requests.release_requests_post_request_body_meaning import (
+    ReleaseRequestsPostRequestBody_meaning as SignatureMeaning,
 )
 from plasma_sdk.generated.v1.parts.by_external_id.by_external_id_put_request_body import (
     ByExternalIdPutRequestBody,
@@ -75,7 +95,9 @@ from plasma_sdk.generated.v1.work_orders.by_external_id.by_external_id_request_b
 )
 from plasma_sdk.generated.v1.work_orders.work_orders_post_request_body import WorkOrdersPostRequestBody
 from plasma_sdk.generated.v1.work_orders.work_orders_request_builder import WorkOrdersRequestBuilder
-from plasma_sdk.helpers import ClientCredentials, DeviceGrant, DevicePrompt, PlasmaApiError, PlasmaClient
+from plasma_sdk.generated.v1.import_jobs.item.report.report_request_builder import ReportRequestBuilder
+from plasma_sdk.generated.v1.parts.get_sort_query_parameter_type import GetSortQueryParameterType
+from plasma_sdk.helpers import ClientCredentials, DeviceGrant, DevicePrompt, PlasmaApiError, PlasmaClient, paginate
 from plasma_sdk.helpers.client import PartsQuery
 
 
@@ -114,6 +136,8 @@ def dev_origins(infra: Path) -> tuple[str, str, str]:
 
 
 async def preflight(api: str, web: str, issuer: str) -> None:
+    sdk_source = Path(sys.modules[PlasmaClient.__module__].__file__).resolve()
+    require(sdk_source.is_relative_to(ROOT / "python"), "Install the checkout SDK with python -m pip install -e ./python")
     async with httpx.AsyncClient(timeout=15) as http:
         metadata = await http.get(f"{issuer}/.well-known/oauth-authorization-server")
         metadata.raise_for_status()
@@ -187,6 +211,7 @@ async def exercise_resources(client: PlasmaClient) -> None:
     update = PatchRequestBody(patch_request_body_member1=PatchRequestBodyMember1(label="B"))
     updated = await client.with_etag(lambda: revision.patch(update, if_match(draft.etag)))
     require(updated.value is not None and updated.value.label == "B", "Draft label did not update")
+    await expect_error(revision.patch(update, if_match(draft.etag)), 412, "precondition_failed")
     print(f"PASS PATCH /v1/revisions/{drafts[0].id}, label changed to B")
 
     operation = await client.with_etag(lambda: revision.operations.post(
@@ -210,6 +235,14 @@ async def exercise_resources(client: PlasmaClient) -> None:
     require(bom.value is not None, "BOM replacement did not decode")
     print("PASS PUT revision BOM, replacement decoded")
     cycle = BomPutRequestBody_lines(component_part_id=part.value.id, quantity="1")
+    require(part.value.source_system_id is not None, "Part fixture has no source")
+    expected = [part.value.id, component.value.id]
+    for sort, order in ((GetSortQueryParameterType.Part_number, expected),
+                        (GetSortQueryParameterType.Minus_part_number, expected[::-1])):
+        query = PartsQuery(limit=1, source_system=part.value.source_system_id, sort=sort)
+        found = [row.id async for row in client.iter_parts(query) if row.id in expected]
+        require(found == order, f"Unexpected fixture part order for {sort.value}")
+    print("PASS parts sort ascending and descending")
     component_revisions = await client.v1.parts.by_id(component.value.id).revisions.get()
     component_drafts = [item for item in (component_revisions.data or []) if item.state == "draft"] if component_revisions else []
     require(len(component_drafts) == 1 and component_drafts[0].id is not None, "Component did not have one initial draft")
@@ -330,19 +363,31 @@ async def exercise_import(client: PlasmaClient, released_revision: UUID) -> None
         failures = [(row.record_type, row.error_code) for row in (failed.data or [])] if failed else []
         print(f"GET import job {created.id} failed rows → {failures}")
         expected_failures = {("part", "invalid_row"), ("work_order", "no_released_revision")}
-        if set(failures) != expected_failures or status.succeeded_count != len(rows) - len(expected_failures):
+        if (status.status != "failed" or status.failed_count != len(expected_failures)
+                or len(failures) != len(expected_failures) or set(failures) != expected_failures
+                or status.succeeded_count != len(rows) - len(expected_failures)):
             unsuccessful.append(created.id)
 
-    pending = await client.v1.import_jobs.post(
-        ImportJobsPostRequestBody(kind=ImportKind.Load, rows=rows, dry_run=True),
-    )
-    require(pending is not None and pending.id is not None, "Cancellation job returned no ID")
-    job = client.v1.import_jobs.by_id(pending.id)
-    await job.cancel.post()
-    result = await wait_for_job(job)
-    require(result.status == "cancelled", "Import job did not cancel")
-    print(f"PASS import job {pending.id} cancelled")
+        query = PartsQuery(part_number=parent)
+        visible = [part async for part in client.iter_parts(query)]
+        require(bool(visible) != dry_run, "Bulk-load fixture visibility disagrees with dry_run")
+
     require(not unsuccessful, f"Unexpected row outcomes in import jobs {unsuccessful}")
+    for _ in range(5):
+        pending = await client.v1.import_jobs.post(
+            ImportJobsPostRequestBody(kind=ImportKind.Load, rows=rows, dry_run=True),
+        )
+        require(pending is not None and pending.id is not None, "Cancellation job returned no ID")
+        job = client.v1.import_jobs.by_id(pending.id)
+        outcome = await job.cancel.post()
+        require(outcome is not None, "Import cancel response did not decode")
+        if outcome.status == "cancelled":
+            result = await wait_for_job(job)
+            require(result.status == "cancelled", "Import job did not stay cancelled")
+            print(f"PASS import job {pending.id} cancelled")
+            return
+        require(outcome.status in {"failed", "succeeded"}, f"Unexpected cancel response {outcome.status}")
+    raise RuntimeError("Five import jobs reached terminal state before cancel")
 
 
 async def next_change_page(client: PlasmaClient, cursor: str | None, limit: int):
@@ -365,6 +410,9 @@ async def exercise_reconciliation(writer: PlasmaClient, observer: PlasmaClient) 
     item = await writer.upsert_part(external_id, ByExternalIdPutRequestBody(name="Before", part_number=external_id))
     require(item.value is not None and item.value.id is not None, "Reconciliation fixture returned no part ID")
     part_id = item.value.id
+    retiring_id = f"{external_id}-retire"
+    retiring = await writer.upsert_part(retiring_id, ByExternalIdPutRequestBody(name="Retire", part_number=retiring_id))
+    require(retiring.value is not None and retiring.value.id is not None, "Retirement fixture returned no ID")
     row = import_row("part", external_id, name="After", part_number=external_id)
     for dry_run in (True, False):
         created = await writer.v1.import_jobs.post(
@@ -374,20 +422,40 @@ async def exercise_reconciliation(writer: PlasmaClient, observer: PlasmaClient) 
         job = writer.v1.import_jobs.by_id(created.id)
         status = await wait_for_job(job)
         require(status.status == "succeeded" and status.failed_count == 0, "Reconciliation failed")
-        report = await job.report.get()
-        require(report is not None and report.data is not None, "Reconciliation report did not decode")
+        async def report_page(cursor: str | None):
+            query = ReportRequestBuilder.ReportRequestBuilderGetQueryParameters(cursor=cursor)
+            page = await job.report.get(RequestConfiguration(query_parameters=query))
+            require(page is not None and page.data is not None, "Reconciliation report did not decode")
+            return page
+
+        async with asyncio.timeout(60):
+            report = [entry async for entry in paginate(report_page)]
+        missing = [entry.reconciliation_difference_missing_in_source for entry in report
+                   if entry.reconciliation_difference_missing_in_source is not None]
+        require(len(missing) == 1 and missing[0].external_id == retiring_id,
+                "Reconciliation snapshot includes changes outside the two fixtures")
         if dry_run:
-            differences = [row.reconciliation_difference_different for row in report.data]
-            require(any(row and row.external_id == external_id and "name" in (row.changed_fields or [])
-                        for row in differences), "Report omitted the planned name change")
+            differences = [entry.reconciliation_difference_different for entry in report
+                           if entry.reconciliation_difference_different is not None]
+            require(len(report) == 2 and len(differences) == 1 and differences[0].external_id == external_id
+                    and "name" in (differences[0].changed_fields or []),
+                    "Reconciliation snapshot includes changes outside the two fixtures or omitted the name difference")
+        else:
+            outcome = missing[0].retirement
+            require(len(report) == 1 and outcome is not None and outcome.reconciliation_retirement_retired is not None,
+                    "Apply did not decode the fixture retirement")
+        retired_part = await writer.v1.parts.by_id(retiring.value.id).get()
+        require(retired_part is not None and (retired_part.archived_at is None) == dry_run,
+                "Retirement fixture state disagrees with dry_run")
         part = await writer.v1.parts.by_id(part_id).get()
         require(part is not None and part.name == ("Before" if dry_run else "After"), "Reconciled part has the wrong name")
         print(f"PASS reconciliation {created.id}, dry_run={dry_run}, observed name {part.name}")
 
     ids = set()
     changes = []
-    for _ in range(30):
-        page = await next_change_page(observer, cursor, 1)
+    deadline = monotonic() + 45
+    while monotonic() < deadline:
+        page = await next_change_page(observer, cursor, 100)
         require(page is not None, "Change feed page did not decode")
         for event in page.data or []:
             require(event.id not in ids, f"Change feed repeated {event.id}")
@@ -399,7 +467,9 @@ async def exercise_reconciliation(writer: PlasmaClient, observer: PlasmaClient) 
             if len(changes) >= 2:
                 break
             await asyncio.sleep(1)
+    require(not page.has_more, "Feed did not drain within the acceptance window")
     require(len(changes) == 2 and all(event.op == "upsert" for event in changes), "Feed omitted or repeated fixture writes")
+    require(int(changes[0].id) < int(changes[1].id), "Fixture upsert and reconcile feed events were out of order")
     require(cursor is not None, "Change feed did not return a resumable cursor")
     resumed = await next_change_page(observer, cursor, 1)
     require(resumed is not None and all(event.id not in ids for event in resumed.data or []), "Resumed cursor repeated an event")
@@ -444,6 +514,64 @@ async def run_conformance(api: str) -> None:
     require(await process.wait() == 0, "Python SDK conformance failed")
 
 
+def idempotency() -> RequestConfiguration:
+    config = RequestConfiguration()
+    config.headers.add("Idempotency-Key", str(uuid4()))
+    return config
+
+
+async def exercise_dispatch(client: PlasmaClient, order: UUID, operation: UUID, badge: str, serial: str) -> None:
+    starts = client.v1.operation_starts
+    created = await starts.post(OperationStartsPostRequestBody(
+        work_order=DispatchOrder(operation_starts_post_request_body_work_order_member1=OrderId(id=order)),
+        operation=DispatchOperation(operation_starts_post_request_body_operation_member1=OperationId(id=operation)),
+        operator_badge=badge,
+        serial=serial,
+    ), idempotency())
+    require(created is not None and created.dispatch_id is not None, "Dispatch start returned no ID")
+    cancelled = await starts.by_id(created.dispatch_id).cancel.post(idempotency())
+    require(cancelled is not None and cancelled.dispatch_id == created.dispatch_id, "Dispatch cancel returned a different ID")
+    print(f"PASS operation start and cancel, dispatch {created.dispatch_id}")
+
+
+async def exercise_release_request(client: PlasmaClient, revision_id: UUID, web: str) -> None:
+    route = client.v1.revisions.by_id(revision_id).release_requests
+    requested = await route.post(ReleaseRequestsPostRequestBody(meaning=SignatureMeaning.Approved), idempotency())
+    require(requested is not None and requested.id is not None and requested.status == "pending",
+            "Release request did not reach pending")
+    require(requested.signing_url == f"{web}/product-process/revisions/{revision_id}", "Unexpected DEV signing URL")
+    print(f"PASS pending release request {requested.id}, open {requested.signing_url}")
+
+
+async def exercise_rate_limit(api: str, issuer: str, credentials: ClientCredentials) -> None:
+    async with httpx.AsyncClient(timeout=15) as http:
+        token = await http.post(f"{issuer}/oauth/token", data={
+            "grant_type": "client_credentials", "client_id": credentials.client_id,
+            "client_secret": credentials.client_secret, "scope": "parts:read",
+        })
+        token.raise_for_status()
+        headers = {"Authorization": "Bearer " + token.json()["access_token"]}
+        url = f"{api}/v1/parts?limit=1"
+        baseline = await http.get(url, headers=headers)
+        baseline.raise_for_status()
+        limit = int(baseline.headers["RateLimit-Limit"])
+        require(0 < limit <= 650, "Principal limit exceeds the DEV test budget")
+        await asyncio.sleep(61 - datetime.now(UTC).timestamp() % 60)
+        for _ in range((limit + 23) // 8):
+            batch = await asyncio.gather(*(http.get(url, headers=headers) for _ in range(8)))
+            for response in batch:
+                if response.status_code == 429:
+                    body = response.json()
+                    require(body["code"] == "rate_limited" and bool(body["request_id"]), "Incomplete rate-limit error")
+                    require(int(response.headers["Retry-After"]) > 0, "Missing rate-limit retry interval")
+                    require(int(response.headers["RateLimit-Limit"]) == limit
+                            and response.headers["RateLimit-Remaining"] == "0", "Unexpected throttle budget")
+                    print(f"PASS principal 429 rate_limited with headers, request_id={body['request_id']}")
+                    return
+                response.raise_for_status()
+        raise RuntimeError("Rate limit was not reached within the DEV test budget")
+
+
 async def run(args: argparse.Namespace) -> None:
     api, web, issuer = dev_origins(args.infra)
     await preflight(api, web, issuer)
@@ -464,14 +592,17 @@ async def run(args: argparse.Namespace) -> None:
             await exercise_resources(client)
     if args.sandbox_import:
         credentials = ClientCredentials(
-            os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"], scope="sync:read sync:write work-orders:write",
+            os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"], scope="parts:read sync:read sync:write work-orders:write",
         )
         async with PlasmaClient(api, issuer, credentials, max_attempts=1) as client:
             await exercise_import(client, args.import_released_revision)
     if args.reconcile:
+        reconcile_id = os.environ["PLASMA_RECONCILE_CLIENT_ID"]
+        require(reconcile_id not in {os.environ.get("PLASMA_CLIENT_ID"), os.environ.get("PLASMA_OBSERVER_CLIENT_ID")},
+                "The reconciliation writer must be a dedicated principal")
         writer = ClientCredentials(
-            os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"],
-            scope="parts:read parts:write sync:write",
+            os.environ["PLASMA_RECONCILE_CLIENT_ID"], os.environ["PLASMA_RECONCILE_CLIENT_SECRET"],
+            scope="parts:read parts:write sync:read sync:write",
         )
         observer = ClientCredentials(
             os.environ["PLASMA_OBSERVER_CLIENT_ID"], os.environ["PLASMA_OBSERVER_CLIENT_SECRET"],
@@ -489,6 +620,17 @@ async def run(args: argparse.Namespace) -> None:
         )
         async with PlasmaClient(api, issuer, credentials, max_attempts=1) as client:
             await exercise_results(client, args.results_session, args.expected_finality, args.require_evidence)
+    if args.dispatch or args.release_request or args.rate_limit:
+        credentials = ClientCredentials(os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"])
+        if args.dispatch or args.release_request:
+            async with PlasmaClient(api, issuer, credentials, max_attempts=1) as client:
+                if args.dispatch:
+                    order, operation, badge, serial = args.dispatch
+                    await exercise_dispatch(client, UUID(order), UUID(operation), badge, serial)
+                if args.release_request:
+                    await exercise_release_request(client, args.release_request, web)
+        if args.rate_limit:
+            await exercise_rate_limit(api, issuer, credentials)
     if args.device_client:
         def approve(prompt: DevicePrompt) -> None:
             require(prompt.verification_uri == f"{web}/oauth/device", "Unexpected device approval URL")
@@ -511,6 +653,10 @@ def main() -> None:
     parser.add_argument("--results-session", type=UUID, help="Read one dispatched test session and its feed entry")
     parser.add_argument("--expected-finality", choices=("provisional", "complete", "final"), default="provisional")
     parser.add_argument("--require-evidence", action="store_true", help="Require an evidence link on the dispatched fixture")
+    parser.add_argument("--dispatch", nargs=4, metavar=("ORDER", "OPERATION", "BADGE", "SERIAL"),
+                        help="Start and cancel a dispatch for a mapped DEV operator")
+    parser.add_argument("--release-request", type=UUID, help="Create a signing request on a Plasma-owned draft")
+    parser.add_argument("--rate-limit", action="store_true", help="Send bounded DEV reads until a dedicated principal is throttled")
     parser.add_argument("--device-client", help="Registered DEV public OAuth client ID")
     args = parser.parse_args()
     if args.sandbox_import and args.import_released_revision is None:
