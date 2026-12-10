@@ -304,7 +304,7 @@ async def wait_for_job(job: ImportJobsItemRequestBuilder):
     raise TimeoutError("Import job didn't reach a terminal state in two minutes")
 
 
-async def exercise_import(client: PlasmaClient) -> None:
+async def exercise_import(client: PlasmaClient, released_revision: UUID) -> None:
     prefix = f"mes-import-{uuid4().hex[:12]}"
     parent, child, revision, order = (f"{prefix}-{suffix}" for suffix in ("parent", "child", "rev", "order"))
     rows = [
@@ -312,7 +312,8 @@ async def exercise_import(client: PlasmaClient) -> None:
                    lines=[{"component_part_external_id": child, "quantity": "1"}]),
         import_row("revision", revision, part_external_id=parent, label="A"),
         import_row("part", child, name="MES imported component", part_number=child),
-        import_row("work_order", order, part_external_id=parent, serial_number=order),
+        import_row("work_order", order, revision_id=str(released_revision), serial_number=order),
+        import_row("work_order", f"{order}-draft", part_external_id=parent, serial_number=f"{order}-draft"),
         import_row("part", parent, name="MES imported assembly", part_number=parent),
         import_row("part", f"{prefix}-invalid"),
     ]
@@ -328,7 +329,8 @@ async def exercise_import(client: PlasmaClient) -> None:
         failed = await job.failed_rows.get()
         failures = [(row.record_type, row.error_code) for row in (failed.data or [])] if failed else []
         print(f"GET import job {created.id} failed rows → {failures}")
-        if failures != [("part", "invalid_row")] or status.succeeded_count != len(rows) - 1:
+        expected_failures = {("part", "invalid_row"), ("work_order", "no_released_revision")}
+        if set(failures) != expected_failures or status.succeeded_count != len(rows) - len(expected_failures):
             unsuccessful.append(created.id)
 
     pending = await client.v1.import_jobs.post(
@@ -462,10 +464,10 @@ async def run(args: argparse.Namespace) -> None:
             await exercise_resources(client)
     if args.sandbox_import:
         credentials = ClientCredentials(
-            os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"], scope="sync:write",
+            os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"], scope="sync:read sync:write work-orders:write",
         )
         async with PlasmaClient(api, issuer, credentials, max_attempts=1) as client:
-            await exercise_import(client)
+            await exercise_import(client, args.import_released_revision)
     if args.reconcile:
         writer = ClientCredentials(
             os.environ["PLASMA_CLIENT_ID"], os.environ["PLASMA_CLIENT_SECRET"],
@@ -483,7 +485,7 @@ async def run(args: argparse.Namespace) -> None:
     if args.results_session:
         credentials = ClientCredentials(
             os.environ["PLASMA_RESULTS_CLIENT_ID"], os.environ["PLASMA_RESULTS_CLIENT_SECRET"],
-            scope="results:read sync:read",
+            scope="results:read results:media sync:read" if args.require_evidence else "results:read sync:read",
         )
         async with PlasmaClient(api, issuer, credentials, max_attempts=1) as client:
             await exercise_results(client, args.results_session, args.expected_finality, args.require_evidence)
@@ -504,12 +506,15 @@ def main() -> None:
     parser.add_argument("--service-read", action="store_true", help="Use a preprovisioned sandbox principal")
     parser.add_argument("--sandbox-resources", action="store_true", help="Write fixtures using a dedicated DEV sandbox principal")
     parser.add_argument("--sandbox-import", action="store_true", help="Import fixtures using a dedicated DEV sandbox principal")
+    parser.add_argument("--import-released-revision", type=UUID, help="Released revision owned by the import source")
     parser.add_argument("--reconcile", action="store_true", help="Reconcile a fixture using a fresh dedicated source and observe it from a second source")
     parser.add_argument("--results-session", type=UUID, help="Read one dispatched test session and its feed entry")
-    parser.add_argument("--expected-finality", choices=("provisional", "final"), default="provisional")
+    parser.add_argument("--expected-finality", choices=("provisional", "complete", "final"), default="provisional")
     parser.add_argument("--require-evidence", action="store_true", help="Require an evidence link on the dispatched fixture")
     parser.add_argument("--device-client", help="Registered DEV public OAuth client ID")
     args = parser.parse_args()
+    if args.sandbox_import and args.import_released_revision is None:
+        parser.error("--sandbox-import requires --import-released-revision")
     if args.reconcile and (args.conformance or args.sandbox_resources or args.sandbox_import):
         parser.error("--reconcile needs a fresh source and must run separately from other writes")
     asyncio.run(run(args))

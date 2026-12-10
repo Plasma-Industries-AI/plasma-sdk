@@ -28,7 +28,8 @@ For the scoped device read, add `--device-client <registered-DEV-public-client-i
 the displayed code as the DEV user. The default preflight and both scoped reads leave test records alone.
 
 Use `--sandbox-resources` and `--sandbox-import` for resource and bulk-load writes. Give the
-principal the corresponding read and write scopes. These options create uniquely named fixtures
+principal the corresponding read and write scopes. For bulk load, pass
+`--import-released-revision <id>` with a released revision owned by that same source. These options create uniquely named fixtures
 and leave them for verification. Use only a dedicated test source in DEV.
 
 Use `--reconcile` with a fresh dedicated source that owns no existing records. Reconciliation
@@ -42,5 +43,5 @@ Supply `PLASMA_RESULTS_CLIENT_ID` and `PLASMA_RESULTS_CLIENT_SECRET` with `resul
 `sync:read`.
 
 The `--conformance` option delegates the common SDK assertions to the shared Python conformance
-runner when it is present. For a results fixture with attached media, add `--require-evidence`.
-Use `--expected-finality final` after the fixture report has been approved.
+runner when it is present. For a results fixture with attached media, grant `results:media` and add `--require-evidence`.
+Use `--expected-finality complete` for a completed, unapproved session and `--expected-finality final` after approval.
