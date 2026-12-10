@@ -20,7 +20,7 @@ class ChangesGetResponse_data(Parsable):
     op: Optional[ChangesGetResponse_data_op] = None
     # The record_id property
     record_id: Optional[UUID] = None
-    # Session rows signal dispatch claims and changes to session status, report finality, or visibility. Provisional results content can change without a feed row.
+    # Session rows signal dispatch claims and changes to session status, report finality, or visibility. Results content that is not final can change without a feed row.
     record_type: Optional[ChangesGetResponse_data_record_type] = None
     
     @staticmethod

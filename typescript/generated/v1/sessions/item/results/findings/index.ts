@@ -72,6 +72,7 @@ export function deserializeIntoFindingsGetResponse_findings(findingsGetResponse_
 // @ts-ignore
 export function deserializeIntoFindingsGetResponse_findings_evidence(findingsGetResponse_findings_evidence: Partial<FindingsGetResponse_findings_evidence> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "delivery": n => { findingsGetResponse_findings_evidence.delivery = n.getEnumValue<FindingsGetResponse_findings_evidence_delivery>(FindingsGetResponse_findings_evidence_deliveryObject); },
         "expires_at": n => { findingsGetResponse_findings_evidence.expiresAt = n.getDateValue(); },
         "kind": n => { findingsGetResponse_findings_evidence.kind = n.getEnumValue<FindingsGetResponse_findings_evidence_kind>(FindingsGetResponse_findings_evidence_kindObject); },
         "media_id": n => { findingsGetResponse_findings_evidence.mediaId = n.getGuidValue(); },
@@ -80,7 +81,7 @@ export function deserializeIntoFindingsGetResponse_findings_evidence(findingsGet
 }
 export interface FindingsGetResponse extends Parsable {
     /**
-     * provisional: results may still change; final: the session is complete and its report record is approved.
+     * provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
      */
     finality?: FindingsGetResponse_finality | null;
     /**
@@ -107,7 +108,7 @@ export interface FindingsGetResponse_findings extends Parsable {
      */
     evidence?: FindingsGetResponse_findings_evidence[] | null;
     /**
-     * provisional: results may still change; final: the session is complete and its report record is approved.
+     * provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
      */
     finality?: FindingsGetResponse_findings_finality | null;
     /**
@@ -129,6 +130,10 @@ export interface FindingsGetResponse_findings extends Parsable {
 }
 export interface FindingsGetResponse_findings_evidence extends Parsable {
     /**
+     * The delivery property
+     */
+    delivery?: FindingsGetResponse_findings_evidence_delivery | null;
+    /**
      * The expires_at property
      */
     expiresAt?: Date | null;
@@ -145,6 +150,7 @@ export interface FindingsGetResponse_findings_evidence extends Parsable {
      */
     url?: string | null;
 }
+export type FindingsGetResponse_findings_evidence_delivery = (typeof FindingsGetResponse_findings_evidence_deliveryObject)[keyof typeof FindingsGetResponse_findings_evidence_deliveryObject];
 export type FindingsGetResponse_findings_evidence_kind = (typeof FindingsGetResponse_findings_evidence_kindObject)[keyof typeof FindingsGetResponse_findings_evidence_kindObject];
 export type FindingsGetResponse_findings_finality = (typeof FindingsGetResponse_findings_finalityObject)[keyof typeof FindingsGetResponse_findings_finalityObject];
 export type FindingsGetResponse_findings_type = (typeof FindingsGetResponse_findings_typeObject)[keyof typeof FindingsGetResponse_findings_typeObject];
@@ -153,7 +159,7 @@ export type FindingsGetResponse_findings_type = (typeof FindingsGetResponse_find
  */
 export interface FindingsRequestBuilder extends BaseRequestBuilder<FindingsRequestBuilder> {
     /**
-     * Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Presigned evidence media links (valid for at most 15 minutes) are included only when the caller also holds `results:media`; past-retention media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
+     * Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role. Evidence links (valid for at most 15 minutes) are included only when the caller also holds `results:media`. Completed segmented recordings with confirmed media use a recording-scoped HLS playlist with `delivery: hls`. Past-retention uploaded media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<FindingsGetResponse>}
      * @throws {ErrorResponse} error when the service returns a 429 status code
@@ -161,7 +167,7 @@ export interface FindingsRequestBuilder extends BaseRequestBuilder<FindingsReque
      */
      get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<FindingsGetResponse | undefined>;
     /**
-     * Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Presigned evidence media links (valid for at most 15 minutes) are included only when the caller also holds `results:media`; past-retention media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
+     * Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role. Evidence links (valid for at most 15 minutes) are included only when the caller also holds `results:media`. Completed segmented recordings with confirmed media use a recording-scoped HLS playlist with `delivery: hls`. Past-retention uploaded media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
@@ -207,6 +213,7 @@ export function serializeFindingsGetResponse_findings(writer: SerializationWrite
 // @ts-ignore
 export function serializeFindingsGetResponse_findings_evidence(writer: SerializationWriter, findingsGetResponse_findings_evidence: Partial<FindingsGetResponse_findings_evidence> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!findingsGetResponse_findings_evidence || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<FindingsGetResponse_findings_evidence_delivery>("delivery", findingsGetResponse_findings_evidence.delivery);
     writer.writeDateValue("expires_at", findingsGetResponse_findings_evidence.expiresAt);
     writer.writeEnumValue<FindingsGetResponse_findings_evidence_kind>("kind", findingsGetResponse_findings_evidence.kind);
     writer.writeGuidValue("media_id", findingsGetResponse_findings_evidence.mediaId);
@@ -217,11 +224,15 @@ export function serializeFindingsGetResponse_findings_evidence(writer: Serializa
  */
 export const FindingsRequestBuilderUriTemplate = "{+baseurl}/v1/sessions/{id}/results/findings";
 /**
- * provisional: results may still change; final: the session is complete and its report record is approved.
+ * provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
  */
 export const FindingsGetResponse_finalityObject = {
     Provisional: "provisional",
+    Complete: "complete",
     Final: "final",
+} as const;
+export const FindingsGetResponse_findings_evidence_deliveryObject = {
+    Hls: "hls",
 } as const;
 export const FindingsGetResponse_findings_evidence_kindObject = {
     Photo: "photo",
@@ -229,10 +240,11 @@ export const FindingsGetResponse_findings_evidence_kindObject = {
     Audio: "audio",
 } as const;
 /**
- * provisional: results may still change; final: the session is complete and its report record is approved.
+ * provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
  */
 export const FindingsGetResponse_findings_finalityObject = {
     Provisional: "provisional",
+    Complete: "complete",
     Final: "final",
 } as const;
 export const FindingsGetResponse_findings_typeObject = {

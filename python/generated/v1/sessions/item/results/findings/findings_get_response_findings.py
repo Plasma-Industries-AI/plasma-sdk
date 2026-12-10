@@ -19,7 +19,7 @@ class FindingsGetResponse_findings(Parsable):
     description: Optional[str] = None
     # The evidence property
     evidence: Optional[list[FindingsGetResponse_findings_evidence]] = None
-    # provisional: results may still change; final: the session is complete and its report record is approved.
+    # provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
     finality: Optional[FindingsGetResponse_findings_finality] = None
     # The id property
     id: Optional[UUID] = None

@@ -38,7 +38,7 @@ export interface ChangesGetResponse_data extends Parsable {
      */
     recordId?: Guid | null;
     /**
-     * Session rows signal dispatch claims and changes to session status, report finality, or visibility. Provisional results content can change without a feed row.
+     * Session rows signal dispatch claims and changes to session status, report finality, or visibility. Results content that is not final can change without a feed row.
      */
     recordType?: ChangesGetResponse_data_record_type | null;
 }
@@ -156,7 +156,7 @@ export const ChangesGetResponse_data_opObject = {
     Delete: "delete",
 } as const;
 /**
- * Session rows signal dispatch claims and changes to session status, report finality, or visibility. Provisional results content can change without a feed row.
+ * Session rows signal dispatch claims and changes to session status, report finality, or visibility. Results content that is not final can change without a feed row.
  */
 export const ChangesGetResponse_data_record_typeObject = {
     Part: "part",

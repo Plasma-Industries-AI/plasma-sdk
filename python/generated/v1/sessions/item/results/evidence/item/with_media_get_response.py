@@ -7,10 +7,13 @@ from typing import Any, Optional, TYPE_CHECKING, Union
 from uuid import UUID
 
 if TYPE_CHECKING:
+    from .with_media_get_response_delivery import WithMediaGetResponse_delivery
     from .with_media_get_response_kind import WithMediaGetResponse_kind
 
 @dataclass
 class WithMediaGetResponse(Parsable):
+    # The delivery property
+    delivery: Optional[WithMediaGetResponse_delivery] = None
     # The expires_at property
     expires_at: Optional[datetime.datetime] = None
     # The kind property
@@ -36,11 +39,14 @@ class WithMediaGetResponse(Parsable):
         The deserialization information for the current model
         Returns: dict[str, Callable[[ParseNode], None]]
         """
+        from .with_media_get_response_delivery import WithMediaGetResponse_delivery
         from .with_media_get_response_kind import WithMediaGetResponse_kind
 
+        from .with_media_get_response_delivery import WithMediaGetResponse_delivery
         from .with_media_get_response_kind import WithMediaGetResponse_kind
 
         fields: dict[str, Callable[[Any], None]] = {
+            "delivery": lambda n : setattr(self, 'delivery', n.get_enum_value(WithMediaGetResponse_delivery)),
             "expires_at": lambda n : setattr(self, 'expires_at', n.get_datetime_value()),
             "kind": lambda n : setattr(self, 'kind', n.get_enum_value(WithMediaGetResponse_kind)),
             "media_id": lambda n : setattr(self, 'media_id', n.get_uuid_value()),
@@ -56,6 +62,7 @@ class WithMediaGetResponse(Parsable):
         """
         if writer is None:
             raise TypeError("writer cannot be null.")
+        writer.write_enum_value("delivery", self.delivery)
         writer.write_datetime_value("expires_at", self.expires_at)
         writer.write_enum_value("kind", self.kind)
         writer.write_uuid_value("media_id", self.media_id)

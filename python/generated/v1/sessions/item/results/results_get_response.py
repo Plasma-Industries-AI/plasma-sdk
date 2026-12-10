@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class ResultsGetResponse(Parsable):
     # The dispatch_id property
     dispatch_id: Optional[UUID] = None
-    # provisional: results may still change; final: the session is complete and its report record is approved.
+    # provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.
     finality: Optional[ResultsGetResponse_finality] = None
     # The session_id property
     session_id: Optional[UUID] = None

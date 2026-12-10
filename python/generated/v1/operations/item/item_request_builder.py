@@ -44,6 +44,8 @@ class ItemRequestBuilder(BaseRequestBuilder):
         from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
+            "412": ErrorResponse,
+            "428": ErrorResponse,
             "429": ErrorResponse,
             "XXX": ErrorResponse,
         }
@@ -66,6 +68,8 @@ class ItemRequestBuilder(BaseRequestBuilder):
         from ....models.error_response import ErrorResponse
 
         error_mapping: dict[str, type[ParsableFactory]] = {
+            "412": ErrorResponse,
+            "428": ErrorResponse,
             "429": ErrorResponse,
             "XXX": ErrorResponse,
         }

@@ -46,7 +46,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results
         {
         }
         /// <summary>
-        /// Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Returns `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
+        /// Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role and `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Sessions.Item.Results.ResultsGetResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -71,7 +71,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Sessions.Item.Results.ResultsGetResponse>(requestInfo, global::Plasma.Sdk.V1.Sessions.Item.Results.ResultsGetResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Returns `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
+        /// Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role and `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Sessions.Item.Results.ResultsResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -97,7 +97,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Sessions.Item.Results.ResultsResponse>(requestInfo, global::Plasma.Sdk.V1.Sessions.Item.Results.ResultsResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Returns `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
+        /// Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role and `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

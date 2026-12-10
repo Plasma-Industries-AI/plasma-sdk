@@ -26,7 +26,7 @@ namespace Plasma.Sdk.V1.Changes
         public global::Plasma.Sdk.V1.Changes.ChangesGetResponse_data_op? Op { get; set; }
         /// <summary>The record_id property</summary>
         public Guid? RecordId { get; set; }
-        /// <summary>Session rows signal dispatch claims and changes to session status, report finality, or visibility. Provisional results content can change without a feed row.</summary>
+        /// <summary>Session rows signal dispatch claims and changes to session status, report finality, or visibility. Results content that is not final can change without a feed row.</summary>
         public global::Plasma.Sdk.V1.Changes.ChangesGetResponse_data_record_type? RecordType { get; set; }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value

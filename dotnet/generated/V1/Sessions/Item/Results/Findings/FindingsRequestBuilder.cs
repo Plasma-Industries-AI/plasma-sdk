@@ -34,7 +34,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Findings
         {
         }
         /// <summary>
-        /// Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Presigned evidence media links (valid for at most 15 minutes) are included only when the caller also holds `results:media`; past-retention media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
+        /// Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role. Evidence links (valid for at most 15 minutes) are included only when the caller also holds `results:media`. Completed segmented recordings with confirmed media use a recording-scoped HLS playlist with `delivery: hls`. Past-retention uploaded media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsGetResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -59,7 +59,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Findings
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsGetResponse>(requestInfo, global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsGetResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Presigned evidence media links (valid for at most 15 minutes) are included only when the caller also holds `results:media`; past-retention media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
+        /// Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role. Evidence links (valid for at most 15 minutes) are included only when the caller also holds `results:media`. Completed segmented recordings with confirmed media use a recording-scoped HLS playlist with `delivery: hls`. Past-retention uploaded media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -85,7 +85,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Findings
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsResponse>(requestInfo, global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Presigned evidence media links (valid for at most 15 minutes) are included only when the caller also holds `results:media`; past-retention media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
+        /// Returns current findings for the session along with result finality. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role. Evidence links (valid for at most 15 minutes) are included only when the caller also holds `results:media`. Completed segmented recordings with confirmed media use a recording-scoped HLS playlist with `delivery: hls`. Past-retention uploaded media remain listed with `url: null` and `expires_at: null`, while missing objects omit only that link.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

@@ -235,7 +235,7 @@ export interface ImportJobsRequestBuilder extends BaseRequestBuilder<ImportJobsR
      */
      byId(id: Guid) : ImportJobsItemRequestBuilder;
     /**
-     * Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
+     * Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. Load rows of type work_order require work-orders:write, and work_instruction rows require work-instructions:write. A load row that fails a resource permission check reports insufficient_scope or forbidden in the failed-rows endpoint. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ImportJobsPostResponse>}
@@ -248,7 +248,7 @@ export interface ImportJobsRequestBuilder extends BaseRequestBuilder<ImportJobsR
      */
      post(body: ImportJobsPostRequestBody, requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<ImportJobsPostResponse | undefined>;
     /**
-     * Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
+     * Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. Load rows of type work_order require work-orders:write, and work_instruction rows require work-instructions:write. A load row that fails a resource permission check reports insufficient_scope or forbidden in the failed-rows endpoint. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
