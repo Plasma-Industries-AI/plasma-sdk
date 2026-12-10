@@ -14,7 +14,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results
     {
         /// <summary>The dispatch_id property</summary>
         public Guid? DispatchId { get; set; }
-        /// <summary>provisional: results may still change; final: the session is complete and its report record is approved.</summary>
+        /// <summary>provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.</summary>
         public global::Plasma.Sdk.V1.Sessions.Item.Results.ResultsGetResponse_finality? Finality { get; set; }
         /// <summary>The session_id property</summary>
         public Guid? SessionId { get; set; }

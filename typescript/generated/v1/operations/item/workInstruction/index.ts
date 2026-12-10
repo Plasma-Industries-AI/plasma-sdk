@@ -218,6 +218,8 @@ export interface WorkInstructionRequestBuilder extends BaseRequestBuilder<WorkIn
     /**
      * Requires revisions:write and If-Match with the parent revision ETag. Non-draft revisions return 409 revision_not_draft. Drafts on archived parts return 409 conflict. Clearing an empty link returns 204 and preserves the ETag.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
+     * @throws {ErrorResponse} error when the service returns a 412 status code
+     * @throws {ErrorResponse} error when the service returns a 428 status code
      * @throws {ErrorResponse} error when the service returns a 429 status code
      * @throws {ErrorResponse} error when the service returns a 4XX or 5XX status code
      */
@@ -227,6 +229,8 @@ export interface WorkInstructionRequestBuilder extends BaseRequestBuilder<WorkIn
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<WorkInstructionPutResponse>}
+     * @throws {ErrorResponse} error when the service returns a 412 status code
+     * @throws {ErrorResponse} error when the service returns a 428 status code
      * @throws {ErrorResponse} error when the service returns a 429 status code
      * @throws {ErrorResponse} error when the service returns a 4XX or 5XX status code
      */
@@ -257,6 +261,8 @@ export const WorkInstructionRequestBuilderRequestsMetadata: RequestsMetadata = {
         uriTemplate: WorkInstructionRequestBuilderUriTemplate,
         responseBodyContentType: "application/json",
         errorMappings: {
+            412: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
+            428: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             429: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             XXX: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
         },
@@ -266,6 +272,8 @@ export const WorkInstructionRequestBuilderRequestsMetadata: RequestsMetadata = {
         uriTemplate: WorkInstructionRequestBuilderUriTemplate,
         responseBodyContentType: "application/json",
         errorMappings: {
+            412: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
+            428: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             429: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             XXX: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
         },

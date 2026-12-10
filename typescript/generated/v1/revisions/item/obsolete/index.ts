@@ -286,6 +286,8 @@ export interface ObsoleteRequestBuilder extends BaseRequestBuilder<ObsoleteReque
      * Moves a released revision to obsolete; obsolete revisions stay readable through `GET /v1/revisions/{id}` and the part's revision list. Requires `revisions:write` (which enforces the org edit-work-instructions role), compatible part ownership, and an `If-Match` ETag from `GET /v1/revisions/{id}`. Returns the updated revision with its new `ETag`. Returns `409 revision_not_released` for draft or already-obsolete revisions, `409 record_externally_owned` when another source system owns the part or a service principal tries to update a Plasma-owned part, `404 not_found` for unknown, soft-deleted, or cross-org revisions, `412 precondition_failed` for a stale ETag, and `428 precondition_required` without `If-Match`.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ObsoletePostResponse>}
+     * @throws {ErrorResponse} error when the service returns a 412 status code
+     * @throws {ErrorResponse} error when the service returns a 428 status code
      * @throws {ErrorResponse} error when the service returns a 429 status code
      * @throws {ErrorResponse} error when the service returns a 4XX or 5XX status code
      */
@@ -414,6 +416,8 @@ export const ObsoleteRequestBuilderRequestsMetadata: RequestsMetadata = {
         uriTemplate: ObsoleteRequestBuilderUriTemplate,
         responseBodyContentType: "application/json",
         errorMappings: {
+            412: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
+            428: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             429: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
             XXX: createErrorResponseFromDiscriminatorValue as ParsableFactory<Parsable>,
         },

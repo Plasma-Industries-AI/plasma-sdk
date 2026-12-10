@@ -60,7 +60,7 @@ namespace Plasma.Sdk.V1.ImportJobs
         {
         }
         /// <summary>
-        /// Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
+        /// Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. Load rows of type work_order require work-orders:write, and work_instruction rows require work-instructions:write. A load row that fails a resource permission check reports insufficient_scope or forbidden in the failed-rows endpoint. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.ImportJobs.ImportJobsPostResponse"/></returns>
         /// <param name="body">The request body</param>
@@ -95,7 +95,7 @@ namespace Plasma.Sdk.V1.ImportJobs
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.ImportJobs.ImportJobsPostResponse>(requestInfo, global::Plasma.Sdk.V1.ImportJobs.ImportJobsPostResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
+        /// Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. Load rows of type work_order require work-orders:write, and work_instruction rows require work-instructions:write. A load row that fails a resource permission check reports insufficient_scope or forbidden in the failed-rows endpoint. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.ImportJobs.ImportJobsResponse"/></returns>
         /// <param name="body">The request body</param>
@@ -131,7 +131,7 @@ namespace Plasma.Sdk.V1.ImportJobs
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.ImportJobs.ImportJobsResponse>(requestInfo, global::Plasma.Sdk.V1.ImportJobs.ImportJobsResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
+        /// Requires sync:write and an active source system. Reuse Idempotency-Key to replay a create. Each organization may have up to 5 active import jobs and 100000 pending import rows, including dry runs. Load rows of type work_order require work-orders:write, and work_instruction rows require work-instructions:write. A load row that fails a resource permission check reports insufficient_scope or forbidden in the failed-rows endpoint. For reconciliation, set kind=reconcile. Set dry_run=true to report differences or dry_run=false to apply them. Use one record_type and send payload objects with external_id and fields. For an empty snapshot, send one typed row with payload=null.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

@@ -23,6 +23,7 @@ export function createWithMediaGetResponseFromDiscriminatorValue(parseNode: Pars
 // @ts-ignore
 export function deserializeIntoWithMediaGetResponse(withMediaGetResponse: Partial<WithMediaGetResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "delivery": n => { withMediaGetResponse.delivery = n.getEnumValue<WithMediaGetResponse_delivery>(WithMediaGetResponse_deliveryObject); },
         "expires_at": n => { withMediaGetResponse.expiresAt = n.getDateValue(); },
         "kind": n => { withMediaGetResponse.kind = n.getEnumValue<WithMediaGetResponse_kind>(WithMediaGetResponse_kindObject); },
         "media_id": n => { withMediaGetResponse.mediaId = n.getGuidValue(); },
@@ -38,12 +39,17 @@ export function deserializeIntoWithMediaGetResponse(withMediaGetResponse: Partia
 // @ts-ignore
 export function serializeWithMediaGetResponse(writer: SerializationWriter, withMediaGetResponse: Partial<WithMediaGetResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!withMediaGetResponse || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<WithMediaGetResponse_delivery>("delivery", withMediaGetResponse.delivery);
     writer.writeDateValue("expires_at", withMediaGetResponse.expiresAt);
     writer.writeEnumValue<WithMediaGetResponse_kind>("kind", withMediaGetResponse.kind);
     writer.writeGuidValue("media_id", withMediaGetResponse.mediaId);
     writer.writeStringValue("url", withMediaGetResponse.url);
 }
 export interface WithMediaGetResponse extends Parsable {
+    /**
+     * The delivery property
+     */
+    delivery?: WithMediaGetResponse_delivery | null;
     /**
      * The expires_at property
      */
@@ -61,13 +67,14 @@ export interface WithMediaGetResponse extends Parsable {
      */
     url?: string | null;
 }
+export type WithMediaGetResponse_delivery = (typeof WithMediaGetResponse_deliveryObject)[keyof typeof WithMediaGetResponse_deliveryObject];
 export type WithMediaGetResponse_kind = (typeof WithMediaGetResponse_kindObject)[keyof typeof WithMediaGetResponse_kindObject];
 /**
  * Builds and executes requests for operations under /v1/sessions/{id}/results/evidence/{mediaId}
  */
 export interface WithMediaItemRequestBuilder extends BaseRequestBuilder<WithMediaItemRequestBuilder> {
     /**
-     * Issues a fresh presigned GET URL valid for at most 15 minutes (and never past media retention). The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:media`. Returns `410 evidence_expired` when the media is past retention and `404 not_found` when unknown, cross-org, or missing.
+     * Issues a fresh evidence link valid for at most 15 minutes. Presigned download links also expire by the media retention date. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Completed segmented recordings use a recording-scoped HLS playlist with `delivery: hls`. Requires `results:media` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role, `410 evidence_expired` when the media is past retention, and `404 not_found` when unknown, cross-org, or missing.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<WithMediaGetResponse>}
      * @throws {ErrorResponse} error when the service returns a 429 status code
@@ -75,7 +82,7 @@ export interface WithMediaItemRequestBuilder extends BaseRequestBuilder<WithMedi
      */
      get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<WithMediaGetResponse | undefined>;
     /**
-     * Issues a fresh presigned GET URL valid for at most 15 minutes (and never past media retention). The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:media`. Returns `410 evidence_expired` when the media is past retention and `404 not_found` when unknown, cross-org, or missing.
+     * Issues a fresh evidence link valid for at most 15 minutes. Presigned download links also expire by the media retention date. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Completed segmented recordings use a recording-scoped HLS playlist with `delivery: hls`. Requires `results:media` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role, `410 evidence_expired` when the media is past retention, and `404 not_found` when unknown, cross-org, or missing.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
@@ -85,6 +92,9 @@ export interface WithMediaItemRequestBuilder extends BaseRequestBuilder<WithMedi
  * Uri template for the request builder.
  */
 export const WithMediaItemRequestBuilderUriTemplate = "{+baseurl}/v1/sessions/{id}/results/evidence/{mediaId}";
+export const WithMediaGetResponse_deliveryObject = {
+    Hls: "hls",
+} as const;
 export const WithMediaGetResponse_kindObject = {
     Photo: "photo",
     Video: "video",

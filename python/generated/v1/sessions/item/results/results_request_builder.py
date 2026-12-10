@@ -34,7 +34,7 @@ class ResultsRequestBuilder(BaseRequestBuilder):
     
     async def get(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> Optional[ResultsGetResponse]:
         """
-        Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Returns `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
+        Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role and `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: Optional[ResultsGetResponse]
         """
@@ -55,7 +55,7 @@ class ResultsRequestBuilder(BaseRequestBuilder):
     
     def to_get_request_information(self,request_configuration: Optional[RequestConfiguration[QueryParameters]] = None) -> RequestInformation:
         """
-        Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read`. Returns `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
+        Returns checklist step results, finality, and the claiming dispatch ID (when applicable) for a session. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:read` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role and `404 not_found` for unknown, cross-org, soft-deleted, or unclaimed dispatches/sessions.
         param request_configuration: Configuration for the request such as headers, query parameters, and middleware options.
         Returns: RequestInformation
         """

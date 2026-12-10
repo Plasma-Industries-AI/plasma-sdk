@@ -30,7 +30,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Findings
 #else
         public List<global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsGetResponse_findings_evidence> Evidence { get; set; }
 #endif
-        /// <summary>provisional: results may still change; final: the session is complete and its report record is approved.</summary>
+        /// <summary>provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.</summary>
         public global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsGetResponse_findings_finality? Finality { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }

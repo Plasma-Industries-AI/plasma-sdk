@@ -42,12 +42,21 @@ first release tag after all preconditions and the registry setup are complete.
 3. Run `python3 scripts/check-release.py v0.1.0` with the intended tag. The release
    accepts stable three-part versions. A mismatch, existing version or registry
    lookup error fails the check.
-4. An authorized tagger pushes that tag on the reviewed commit. Once all three
+4. Dispatch [`sdk-conformance`](https://github.com/Plasma-Industries-AI/plasma-bff/actions/workflows/sdk-conformance.yml)
+   from the `plasma-bff` `main` branch. Set `sdk_ref` to the full SHA of the SDK
+   commit you will tag. Before pushing the tag, verify that the run succeeded
+   and its summary shows that exact SHA. Save the run link for the release notes.
+5. An authorized tagger pushes that tag on the reviewed commit. Once all three
    builds pass, a designated reviewer approves the `release` deployment in Actions.
    The workflow requests short-lived registry credentials through GitHub OIDC.
-5. Verify all three registry listings at the tagged version. If a newer tag
+6. Verify all three registry listings at the tagged version. If a newer tag
    replaces a pending run in GitHub's concurrency queue, check the pending tag's
    run status before proceeding.
+7. Create the GitHub Release for the existing tag after all three listings are
+   verified. Include the conformance run link in the release notes and publish
+   them from the SDK checkout with
+   `gh release create vX.Y.Z --verify-tag --notes-file release-notes.md`,
+   substituting the tag you pushed.
 
 ## Recover from a partial release
 

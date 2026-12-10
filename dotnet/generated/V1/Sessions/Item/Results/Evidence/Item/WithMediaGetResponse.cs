@@ -12,6 +12,8 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item
     public partial class WithMediaGetResponse : IParsable
     #pragma warning restore CS1591
     {
+        /// <summary>The delivery property</summary>
+        public global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse_delivery? Delivery { get; set; }
         /// <summary>The expires_at property</summary>
         public DateTimeOffset? ExpiresAt { get; set; }
         /// <summary>The kind property</summary>
@@ -44,6 +46,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "delivery", n => { Delivery = n.GetEnumValue<global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse_delivery>(); } },
                 { "expires_at", n => { ExpiresAt = n.GetDateTimeOffsetValue(); } },
                 { "kind", n => { Kind = n.GetEnumValue<global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse_kind>(); } },
                 { "media_id", n => { MediaId = n.GetGuidValue(); } },
@@ -57,6 +60,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteEnumValue<global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse_delivery>("delivery", Delivery);
             writer.WriteDateTimeOffsetValue("expires_at", ExpiresAt);
             writer.WriteEnumValue<global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse_kind>("kind", Kind);
             writer.WriteGuidValue("media_id", MediaId);

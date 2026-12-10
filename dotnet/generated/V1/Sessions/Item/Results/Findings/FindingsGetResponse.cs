@@ -12,7 +12,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Findings
     public partial class FindingsGetResponse : IParsable
     #pragma warning restore CS1591
     {
-        /// <summary>provisional: results may still change; final: the session is complete and its report record is approved.</summary>
+        /// <summary>provisional: the session is not complete and results may still change; complete: the session is complete but has no approved, unarchived report record; final: the session is complete and its report record is approved and unarchived.</summary>
         public global::Plasma.Sdk.V1.Sessions.Item.Results.Findings.FindingsGetResponse_finality? Finality { get; set; }
         /// <summary>The findings property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER

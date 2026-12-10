@@ -34,7 +34,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item
         {
         }
         /// <summary>
-        /// Issues a fresh presigned GET URL valid for at most 15 minutes (and never past media retention). The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:media`. Returns `410 evidence_expired` when the media is past retention and `404 not_found` when unknown, cross-org, or missing.
+        /// Issues a fresh evidence link valid for at most 15 minutes. Presigned download links also expire by the media retention date. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Completed segmented recordings use a recording-scoped HLS playlist with `delivery: hls`. Requires `results:media` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role, `410 evidence_expired` when the media is past retention, and `404 not_found` when unknown, cross-org, or missing.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -59,7 +59,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse>(requestInfo, global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaGetResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Issues a fresh presigned GET URL valid for at most 15 minutes (and never past media retention). The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:media`. Returns `410 evidence_expired` when the media is past retention and `404 not_found` when unknown, cross-org, or missing.
+        /// Issues a fresh evidence link valid for at most 15 minutes. Presigned download links also expire by the media retention date. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Completed segmented recordings use a recording-scoped HLS playlist with `delivery: hls`. Requires `results:media` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role, `410 evidence_expired` when the media is past retention, and `404 not_found` when unknown, cross-org, or missing.
         /// </summary>
         /// <returns>A <see cref="global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaResponse"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -85,7 +85,7 @@ namespace Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item
             return await RequestAdapter.SendAsync<global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaResponse>(requestInfo, global::Plasma.Sdk.V1.Sessions.Item.Results.Evidence.Item.WithMediaResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Issues a fresh presigned GET URL valid for at most 15 minutes (and never past media retention). The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Requires `results:media`. Returns `410 evidence_expired` when the media is past retention and `404 not_found` when unknown, cross-org, or missing.
+        /// Issues a fresh evidence link valid for at most 15 minutes. Presigned download links also expire by the media retention date. The path parameter `id` accepts either a live `session_id` or a live claimed `dispatch_id`. Completed segmented recordings use a recording-scoped HLS playlist with `delivery: hls`. Requires `results:media` and an org reviewer role (`owner`, `admin`, or `service_advisor`). Returns `403 forbidden` for a disallowed role, `410 evidence_expired` when the media is past retention, and `404 not_found` when unknown, cross-org, or missing.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
