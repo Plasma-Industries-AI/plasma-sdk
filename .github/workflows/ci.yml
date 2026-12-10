@@ -40,7 +40,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/sdk-python"
           sdk_python="$RUNNER_TEMP/sdk-python/bin/python"
-          "$sdk_python" -m pip install -e ./python -r python/helpers/requirements.txt pytest==9.2.0 build==1.5.0 twine==7.0.0 PyYAML==6.0.4
+          "$sdk_python" -m pip install -r python/helpers/requirements.txt pytest==9.2.0 build==1.5.0 twine==7.0.0 PyYAML==6.0.4
           "$sdk_python" -B -m pytest python/tests
           "$sdk_python" -B tests/check_release_workflow.py
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
