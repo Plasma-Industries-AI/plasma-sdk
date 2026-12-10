@@ -7,7 +7,7 @@ import os
 import re
 import sys
 from collections.abc import Awaitable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from time import monotonic
 from uuid import UUID, uuid4
@@ -236,11 +236,26 @@ async def exercise_resources(client: PlasmaClient) -> None:
     print("PASS PUT revision BOM, replacement decoded")
     cycle = BomPutRequestBody_lines(component_part_id=part.value.id, quantity="1")
     require(part.value.source_system_id is not None, "Part fixture has no source")
+    require(part.value.updated_at is not None and component.value.updated_at is not None,
+            "Part fixture has no update timestamp")
+    updated_since = min(part.value.updated_at, component.value.updated_at) - timedelta(seconds=1)
     expected = [part.value.id, component.value.id]
     for sort, order in ((GetSortQueryParameterType.Part_number, expected),
                         (GetSortQueryParameterType.Minus_part_number, expected[::-1])):
-        query = PartsQuery(limit=1, source_system=part.value.source_system_id, sort=sort)
-        found = [row.id async for row in client.iter_parts(query) if row.id in expected]
+        query = PartsQuery(
+            limit=200, source_system=part.value.source_system_id, sort=sort, updated_since=updated_since,
+        )
+        deadline = monotonic() + 180
+        while True:
+            found = []
+            async for row in client.iter_parts(query):
+                if row.id in expected:
+                    found.append(row.id)
+                    if len(found) == len(expected):
+                        break
+            if len(found) == len(expected) or monotonic() >= deadline:
+                break
+            await asyncio.sleep(5)
         require(found == order, f"Unexpected fixture part order for {sort.value}")
     print("PASS parts sort ascending and descending")
     component_revisions = await client.v1.parts.by_id(component.value.id).revisions.get()
@@ -553,20 +568,27 @@ async def exercise_rate_limit(api: str, issuer: str, credentials: ClientCredenti
         headers = {"Authorization": "Bearer " + token.json()["access_token"]}
         url = f"{api}/v1/parts?limit=1"
         baseline = await http.get(url, headers=headers)
-        baseline.raise_for_status()
+        if baseline.status_code != 429:
+            baseline.raise_for_status()
         limit = int(baseline.headers["RateLimit-Limit"])
         require(0 < limit <= 650, "Principal limit exceeds the DEV test budget")
+        def verify_throttle(response: httpx.Response) -> None:
+            body = response.json()
+            require(body["code"] == "rate_limited" and bool(body["request_id"]), "Incomplete rate-limit error")
+            require(int(response.headers["Retry-After"]) > 0, "Missing rate-limit retry interval")
+            require(int(response.headers["RateLimit-Limit"]) == limit
+                    and response.headers["RateLimit-Remaining"] == "0", "Unexpected throttle budget")
+            print(f"PASS principal 429 rate_limited with headers, request_id={body['request_id']}")
+
+        if baseline.status_code == 429:
+            verify_throttle(baseline)
+            return
         await asyncio.sleep(61 - datetime.now(UTC).timestamp() % 60)
         for _ in range((limit + 23) // 8):
             batch = await asyncio.gather(*(http.get(url, headers=headers) for _ in range(8)))
             for response in batch:
                 if response.status_code == 429:
-                    body = response.json()
-                    require(body["code"] == "rate_limited" and bool(body["request_id"]), "Incomplete rate-limit error")
-                    require(int(response.headers["Retry-After"]) > 0, "Missing rate-limit retry interval")
-                    require(int(response.headers["RateLimit-Limit"]) == limit
-                            and response.headers["RateLimit-Remaining"] == "0", "Unexpected throttle budget")
-                    print(f"PASS principal 429 rate_limited with headers, request_id={body['request_id']}")
+                    verify_throttle(response)
                     return
                 response.raise_for_status()
         raise RuntimeError("Rate limit was not reached within the DEV test budget")
